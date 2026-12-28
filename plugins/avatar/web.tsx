@@ -58,7 +58,7 @@ function OwnAvatar({id,letter,size}:{id:string;letter:string;size:"large"|"mediu
     return <span aria-hidden className={styles.initial} data-person-initial="" data-size={size}>{content}</span>;
   }
   const label = photo ? "Avatar wijzigen" : "Avatar kiezen";
-  return <span style={{position:"relative",display:"inline-flex"}}>
+  return <span className={styles.picker}>
     <input hidden type="file" ref={input} accept="image/jpeg,image/png,image/webp"
       onChange={e=>{
         const file=e.currentTarget.files?.[0];
@@ -71,7 +71,7 @@ function OwnAvatar({id,letter,size}:{id:string;letter:string;size:"large"|"mediu
       onClick={()=>input.current?.click()}>
       {content}
     </button>
-    {photo && <button type="button" title="Avatar verwijderen" aria-label="Avatar verwijderen"
+    {photo && <button className={styles.remove} type="button" title="Avatar verwijderen" aria-label="Avatar verwijderen"
       disabled={busy} onClick={()=>void save(null)}
       style={{position:"absolute",right:-4,bottom:-4,cursor:"pointer",borderRadius:"50%",background:"Canvas",color:"CanvasText",width:20,height:20,font:"16px/18px sans-serif",padding:0,border:"1px solid #999"}}>×</button>}
     {error && <span role="alert" style={{position:"absolute",top:"115%",width:230,font:"14px/18px sans-serif"}}>{error}</span>}

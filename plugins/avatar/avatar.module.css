@@ -28,3 +28,19 @@
 	block-size: var(--semantic-dimension-size-x-large);
 	font: var(--semantic-typography-heading-app-4);
 }
+
+.picker {
+	position: relative;
+	display: inline-flex;
+}
+
+.picker .remove {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.picker:hover .remove,
+.picker:has(:focus-visible) .remove {
+	opacity: 1;
+	pointer-events: auto;
+}
