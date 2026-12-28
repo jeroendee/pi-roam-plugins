@@ -1,0 +1,9 @@
+{
+  "name": "local.avatar",
+  "version": "0.1.0",
+  "title": "Eigen avatar",
+  "description": "Kies op Home een lokale profielfoto voor dit apparaat.",
+  "requires": [
+    "pi.chrome"
+  ]
+}
