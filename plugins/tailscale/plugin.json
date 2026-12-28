@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "jeroendee.tailscale",
+	"requires": ["pi.ssh"],
+	"version": "0.1.0",
+	"title": "Tailscale Machines",
+	"description": "Discover Tailscale peers and add selected machines as native Pi Roam SSH hosts."
+}
