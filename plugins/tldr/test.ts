@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allowed, extract, publicUrl } from './article.ts';
-import { highlights, read, summarize } from './summary.ts';
+import { article, allowed, extract, publicUrl } from './article.ts';
+import { parseSummary, prompt } from './summary.ts';
 
 test('Only public IPv4 over HTTPS', async () => {
   for (const raw of ['http://example.org','https://[::1]','https://a:b@example.org','https://example.org:8080']) {
@@ -11,25 +11,21 @@ test('Only public IPv4 over HTTPS', async () => {
     assert.equal(allowed(ip),false);
   }
   for (const ip of ['93.184.216.34','198.51.101.1','203.0.114.1']) assert.equal(allowed(ip),true);
-  assert.match((await read({url:'https://0x7f000001/',ai:false})).error,/openbaar/);
+  await assert.rejects(article("https://0x7f000001/"),/not public/);
 });
 
-test('Extract paragraphs and keep distinct sentences in source order', async () => {
+test('Extract article paragraphs', async () => {
   const a = 'Het museum opent zaterdag de deuren van de nieuwe vleugel.';
   const b = 'De nieuwe vleugel van het museum biedt plaats aan honderd bezoekers.';
   const {text,title} = await extract(`<html><head><title>Kunst</title></head><body><article><p>${a} ${a}</p><p>${b}</p></article></body></html>`,new URL('https://example.org'));
   assert.equal(title,'Kunst');
-  assert.deepEqual(highlights(text),[a,b]);
+  assert.ok(text.includes(a) && text.includes(b));
 });
 
-test('AI contract: send text as data and require three points', async () => {
-  const expected = {summary:'Kort.',points:['A','B','C']};
-  const reply = (content:unknown) => Response.json({choices:[{message:{content:JSON.stringify(content)}}]});
-  assert.deepEqual(await summarize('Bron','test',async (_,init) => {
-    const body = JSON.parse(String(init?.body));
-    assert.equal(body.store,false);
-    assert.deepEqual(body.messages[1],{role:'user',content:'Bron'});
-    return reply(expected);
-  }),expected);
-  await assert.rejects(summarize('Bron','test',async () => reply({...expected,points:[]})));
+test('Require a real summary and three takeaways', () => {
+  assert.match(prompt('Source','Dutch'),/in Dutch/);
+  const expected = {summary:'A summary.',points:['One','Two','Three']};
+  assert.deepEqual(parseSummary(JSON.stringify(expected)),expected);
+  assert.throws(() => parseSummary(JSON.stringify({...expected,summary:''})));
+  assert.throws(() => parseSummary('only quotes'));
 });

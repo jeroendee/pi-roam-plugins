@@ -11,7 +11,7 @@ export function publicUrl(raw: string) {
   const url = URL.parse(raw);
   if (!url || url.protocol !== 'https:' || url.port || url.username || url.password ||
       url.hostname.includes(':') || raw.length > 4096) {
-    throw new Notice('Gebruik een openbare HTTPS-link zonder inloggegevens of afwijkende poort.');
+    throw new Notice('Use a public HTTPS URL without credentials or a custom port.');
   }
   url.hash = '';
   return url;
@@ -30,7 +30,7 @@ export function allowed(ip: string) {
 async function download(url: URL, signal: AbortSignal) {
   const host = url.hostname;
   const ip = isIPv4(host) ? host : (await resolve4(host)).find(allowed);
-  if (!ip || !allowed(ip)) throw new Notice('Dit adres is niet openbaar via IPv4.');
+  if (!ip || !allowed(ip)) throw new Notice('This address is not public over IPv4.');
   return new Promise<{html: string} | {location: string}>((resolve,reject) => {
     const req = request(url, {
       agent: false, signal, family: 4, lookup: (_,__,callback) => callback(null,ip,4),
@@ -43,7 +43,7 @@ async function download(url: URL, signal: AbortSignal) {
         return;
       }
       if (status !== 200 || !/^text\/html(?:;|$)/i.test(res.headers['content-type'] ?? '')) {
-        reject(new Notice('Geen toegankelijke HTML-pagina. Probeer een ander artikel.'));
+        reject(new Notice('No public HTML page found. Try another article.'));
         res.destroy();
         return;
       }
@@ -52,7 +52,7 @@ async function download(url: URL, signal: AbortSignal) {
       res.on('error', reject);
       res.on('data', chunk => {
         size += chunk.length;
-        if (size > 2_000_000) res.destroy(new Notice('De pagina is groter dan 2 MB.'));
+        if (size > 2_000_000) res.destroy(new Notice('This page exceeds 2 MB.'));
         else chunks.push(chunk);
       });
       res.on('end', () => resolve({html: Buffer.concat(chunks).toString('utf8')}));
@@ -72,7 +72,7 @@ export async function extract(html: string, url: URL) {
   const text = [...document.querySelectorAll('p,li,blockquote')]
     .filter(el => !el.querySelector('p,li,blockquote'))
     .map(el => el.textContent?.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
-  if (text.length < 150) throw new Notice('Te weinig leesbare tekst. Probeer een artikel zonder inlogscherm.');
+  if (text.length < 150) throw new Notice('Not enough readable text. Try an article without a sign-in screen.');
   return {title: result.title?.trim().slice(0,250) || url.hostname, source: url.href, text};
 }
 
@@ -84,5 +84,5 @@ export async function article(raw: string) {
     if ('html' in page) return extract(page.html,url);
     url = publicUrl(new URL(page.location,url).href);
   }
-  throw new Notice('De site stuurt te vaak door. Gebruik de directe link.');
+  throw new Notice('Too many redirects. Use the direct link.');
 }

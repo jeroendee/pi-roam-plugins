@@ -3,10 +3,10 @@
 .page h1 { font-size: 34px; letter-spacing: -.05em; margin: 0 0 24px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 .row input { flex: 1 1 240px; min-width: 0; background: transparent; color: inherit; border: 1px solid currentColor; }
-.page button, .row input { font: inherit; border-radius: 9px; padding: 10px 14px; }
-.page button { cursor: pointer; border: none; background: #106354; color: white; font-weight: 600; }
-.page button:hover { background: #094b40; }
-.page button:disabled { opacity: .6; cursor: default; }
+.page .action, .row input { font: inherit; border-radius: 9px; padding: 10px 14px; }
+.page .action { cursor: pointer; border: none; background: #106354; color: white; font-weight: 600; }
+.page .action:hover { background: #094b40; }
+.page .action:disabled { opacity: .6; cursor: default; }
 .page form p { font-size: 14px; margin: 4px 0 16px; opacity: .8; }
 .page article { margin-top: 24px; padding-top: 20px; border-top: 1px solid #8886; }
 .page a { color: inherit; text-decoration: underline; }
@@ -14,3 +14,7 @@
 .page h3 { font-weight: 650; margin-top: 20px; }
 .page ul { padding-left: 22px; list-style: disc; margin: 8px 0 20px; }
 .page li { margin-bottom: 8px; }
+.settings { display:flex; flex-wrap:wrap; gap:16px; border:0; margin:0; padding:0; min-width:0; }
+.settings > * { display:grid; gap:5px; align-content:start; min-width:0; max-width:100%; }
+.settings > div { flex:1 1 270px; }
+.settings select { color:inherit; font:inherit; background:transparent; border:1px solid #8888; padding:5px 10px; border-radius:8px; }

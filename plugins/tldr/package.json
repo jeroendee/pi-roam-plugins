@@ -1,6 +1,6 @@
 {
   "name": "jeroendee-tldr",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -25,5 +25,5 @@
   "keywords": [
     "pi-roam-plugin"
   ],
-  "description": "Lees de kern van een openbaar artikel."
+  "description": "Summarize public articles with your Pi Roam agent."
 }

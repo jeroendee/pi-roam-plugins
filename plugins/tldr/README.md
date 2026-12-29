@@ -1,12 +1,20 @@
 # TL;DR
 
-Open de tegel **TL;DR** op Home als eigenaar van Pi Roam. Plak een openbare HTTPS-link. Kies **Toon kernzinnen** voor maximaal drie zinnen in de brontaal. Voorbeeld: https://www.python.org/doc/essays/blurb/.
+Open **TL;DR** on Home as the Pi Roam owner. Paste a public HTTPS article URL. Choose a model from a configured provider. Select a thinking level if the model offers one. Choose the summary language. Click **Summarize**.
 
-Wil je een Nederlandse samenvatting? Vink **Nederlandse AI-samenvatting** aan. Kies **Vat samen**. De server stuurt de artikeltekst naar OpenAI (`gpt-4.1-mini`, `store: false`). Dit kost API-tegoed. De server leest `OPENAI_API_KEY` uit zijn procesomgeving. Een Codex-login volstaat niet. Zet de sleutel nooit in de plugin.
+Try https://www.python.org/doc/essays/blurb/.
 
-## Installatie
+The app remembers your model choice on this device. It does not change your session defaults. If a model disappears, select another one. Add providers in Global to make them available to new sessions there.
 
-Gebruik Node.js 26.15.1 en Pi Roam 1.12 op de server. Voer deze opdrachten uit vanaf de repositoryroot:
+## Data and access
+
+Pi Roam sends the article text to the selected provider. Your plan or provider may charge for this request. The app does not need a separate API key. Each request uses a new private Pi Roam session. The agent cannot use tools. Pi Roam archives the session after the request. The archive retains the article text and response.
+
+The reader supports public IPv4 addresses, HTTPS on port 443 and static UTF-8 HTML up to 2 MB. The article limit is 60,000 characters. Smaller models may have a shorter context window. Check the original article if accuracy matters.
+
+## Install
+
+Use Node.js 26.15.1 and Pi Roam 1.12 with Home, Sessions, Harness and Providers. From the repository root, run:
 
 ```sh
 cd plugins/tldr
@@ -14,21 +22,21 @@ npm ci --omit=dev --legacy-peer-deps --ignore-scripts
 pi-roam plugin install "$PWD"
 ```
 
-Gebruik bij een bestaande registratie `pi-roam apply` in plaats van de laatste opdracht. Installeer geen tweede kopie. De productie-installatie laat de ontwikkelversie van Pi Roam weg. Pi Roam weigert een lokale bron met een geneste pluginmap.
+For an existing registration, use `pi-roam apply` instead of the last command. Do not register a second copy. Install development dependencies in a separate checkout. Pi Roam rejects a local source with a nested plugin directory.
 
-## Zo werkt deze app
+## How the app works
 
-- `plugin.json` benoemt de plugin en vereist Home. `plugin.ts` maakt de gedeelde naamruimte.
-- `contract.ts` geeft de app een ID en beschrijft de servermethode `read`.
-- `web.tsx` registreert de pagina met `appView` en de tegel apart met `homePart`. `useHeld` verbindt de pagina met de server.
-- `server.ts` beperkt de methode tot de eigenaar. `article.ts` controleert elk adres en haalt HTML op. Defuddle haalt de tekst uit de pagina.
-- `summary.ts` selecteert lokaal zinnen op basis van terugkerende woorden. Alleen de AI-modus schrijft een nieuwe samenvatting. De plugin bewaart geen geschiedenis.
+- `plugin.json` declares the dependencies. `plugin.ts` defines the namespace.
+- `web.tsx` registers the app and Home tile separately. It uses Pi Roam’s `ModelPicker`, `useSessionModels` and a stored page slot.
+- `contract.ts` defines the owner-facing reader and the server-only worker method.
+- `article.ts` checks each address and extracts text with Defuddle.
+- `server.ts` creates a private session with the selected model. It reads the final answer and archives the session.
+- `worker.ts` checks the session model and disables tools before submitting text through `SessionHarness`.
+- `summary.ts` builds the prompt and validates the response.
 
-Deze proefversie ondersteunt openbare IPv4-adressen, HTTPS op poort 443 en statische UTF-8-HTML tot 2 MB. De AI-modus accepteert maximaal 60.000 tekens. Controleer het origineel bij twijfel. De selectie kan context missen.
+## Development
 
-## Ontwikkeling
-
-Gebruik een aparte werkkopie voor de ontwikkelpakketten. Voer in `plugins/tldr` de volgende opdrachten uit:
+Run these commands in `plugins/tldr` in a development checkout:
 
 ```sh
 npm ci --ignore-scripts
@@ -37,4 +45,8 @@ npx tsc -p .
 npx pi-roam plugin check .
 ```
 
-De AI-test gebruikt een nagebootst antwoord. Test de echte verbinding apart met een ingestelde sleutel.
+For the integration test, use a separate runtime copy of the same revision with only production dependencies. Do not use a directory with a nested Pi Roam development installation. The test fetches a public Python article and uses Pi Roam’s test provider.
+
+```sh
+TLDR_ROOT=/absolute/path/to/runtime/tldr node --import @earendil-works/pi-roam/v1/testing/register --test integration.ts
+```
