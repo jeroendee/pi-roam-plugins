@@ -1,8 +1,8 @@
 import { tldr } from './plugin.ts';
-import { defineFacet, Translations, PI_WORKSPACE } from '@earendil-works/pi-roam/v1';
+import { defineFacet, oneOf, Translations, PI_WORKSPACE } from '@earendil-works/pi-roam/v1';
 import { appView, plugin, usePageSlot, useWorkspace, homePath, ShapesIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { app, Reader, type Saved } from './contract.ts';
 import css from './reader.module.css';
 
@@ -28,6 +28,28 @@ function Tile({onTile}: HomeTileProps) {
 }
 
 const date = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const day = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const time = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
+const themeNames = ['System','Light','Dark'] as const;
+const themeChoice = plugin('jeroendee.tldr').pageSlot<typeof themeNames[number]>('theme', {
+  initial:'System', stored:{version:1,schema:oneOf(...themeNames)},
+});
+const paths = {
+  System:'M2 4H22V17H2ZM12 17V21M8 21H16',
+  Light:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  Dark:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+  panel:'M3 4H21V20H3ZM9 4V20', plus:'M12 5V19M5 12H19',
+  spark:'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2v6m-3-3h6',
+  layers:'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+};
+function Icon({name}:{name:keyof typeof paths}) {
+  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
+}
+function SourceMark({source}:{source:string}) {
+  const host = new URL(source).hostname.replace(/^www\./,'');
+  return <span aria-hidden="true" className={css.mark} style={{backgroundColor:`hsl(${host.charCodeAt(0)*37%360} 42% 40%)`}}>{host[0].toUpperCase()}</span>;
+}
 function Page() {
   const hold = useHeld(Reader,{},[]);
   const held = hold.kind === 'ready' ? hold.held : undefined;
@@ -49,7 +71,27 @@ function Page() {
   const [historyError,setHistoryError] = useState(false);
   const [before,setBefore] = useState('');
   const [refresh,setRefresh] = useState(0);
-  const [expanded,setExpanded] = useState(false);
+  const [theme,setTheme] = usePageSlot(themeChoice);
+  const [collapsed,setCollapsed] = useState(false);
+  const [narrow,setNarrow] = useState(false);
+  const [drawer,setDrawer] = useState(false);
+  const expanded = narrow ? drawer : !collapsed;
+  const shell = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const node = shell.current!;
+    const observer = new ResizeObserver(() => {
+      const small = node.clientWidth <= 720;
+      setNarrow(small);
+      if (!small) setDrawer(false);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  },[]);
+  function closeDrawer() {
+    setDrawer(false);
+    toggle.current?.focus();
+  }
   const content = useRef<HTMLElement>(null);
   const history = held?.plain.history;
   useEffect(() => {
@@ -70,11 +112,13 @@ function Page() {
     });
     return () => {current = false;};
   },[history,overlap,before,refresh]);
+  const [copyStatus,setCopyStatus] = useState('');
   const [status,setStatus] = useState('');
   function clear() { setResult(undefined); setStatus(''); }
   function show(item?:Saved) {
-    setExpanded(false);
+    if (drawer) closeDrawer();
     setStatus('');
+    setCopyStatus('');
     setResult(item);
     setUrl(item?.source ?? '');
     content.current?.scrollTo(0,0);
@@ -99,32 +143,52 @@ function Page() {
   async function copy(r: Saved) {
     try {
       await navigator.clipboard.writeText([r.title,r.summary,...r.points.map(p => `• ${p}`),r.source].filter(Boolean).join('\n'));
-      setStatus('Copied.');
-    } catch { setStatus('Copy failed. Select the text manually.'); }
+      setCopyStatus('Copied.');
+    } catch { setCopyStatus('Copy failed. Select the text manually.'); }
   }
-  return <div className={css.shell}>
-    <aside className={css.sidebar} aria-label="Summary history">
-      <div className={css.bar}>
-        <h2>History</h2>
-        <button className={css.toggle} aria-expanded={expanded} aria-controls="history-list"
-          onClick={() => setExpanded(!expanded)}>History {expanded ? '▴' : '▾'}</button>
-        <button className={css.new} disabled={busy} onClick={() => show()}>+ New summary</button>
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate()-1);
+  const toggleLabel = expanded ? 'Hide history' : 'Show history';
+  return <div ref={shell} className={css.shell} data-theme={theme} data-narrow={narrow}
+    onKeyDown={e => { if (drawer && e.key === 'Escape') { e.stopPropagation(); closeDrawer(); } }}>
+    <header className={css.bar}>
+      <button ref={toggle} aria-label={toggleLabel} title={toggleLabel} aria-expanded={expanded} aria-controls="history-list"
+        onClick={() => narrow ? setDrawer(!drawer) : setCollapsed(!collapsed)}><Icon name="panel" /></button>
+      <div className={css.brand}>
+        <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 5H22L19 9H1ZM3 11H17L14 15H1ZM3 17H12L9 21H1Z"/></svg>TL;DR
       </div>
-      <div id="history-list" className={`${css.list} ${expanded ? css.expanded : ''}`}>
-        {items.map(item => <button key={item.id} className={css.item} disabled={busy}
-          aria-current={item.id === result?.id ? 'true' : undefined} onClick={() => show(item)}>
-          <span>{new URL(item.source).hostname} · {item.language}</span>
-          <strong>{item.title}</strong>
-          <time dateTime={new Date(item.created).toISOString()}>{date.format(item.created)}</time>
-        </button>)}
+      <div className={css.themes} role="group" aria-label="Color theme">
+        {themeNames.map(name => <button key={name} title={name} aria-label={name} aria-pressed={theme === name}
+          onClick={() => setTheme(name)}><Icon name={name}/><span>{name}</span></button>)}
+      </div>
+      <button className={css.action} aria-label="New summary" title="New summary" disabled={busy}
+        onClick={() => show()}><Icon name="plus"/><span>New summary</span></button>
+    </header>
+    <div className={css.body}>
+    {drawer && <div className={css.shade} onClick={closeDrawer} />}
+    <aside id="history-list" className={css.sidebar} aria-label="Summary history" hidden={!expanded}>
+        {items.map((item,i) => {
+          const group = day.format(item.created);
+          return <Fragment key={item.id}>
+            {(!i || day.format(items[i-1].created) !== group) && <h2>{group === day.format(today) ? 'Today' : group === day.format(yesterday) ? 'Yesterday' : group}</h2>}
+            <button className={css.item} disabled={busy} title={item.title}
+              aria-current={item.id === result?.id ? 'true' : undefined} onClick={() => show(item)}>
+              <SourceMark source={item.source}/>
+              <span className={css.entry}><strong>{item.title}</strong>
+                <small>{new URL(item.source).hostname} · <time dateTime={new Date(item.created).toISOString()}>{time.format(item.created)}</time> · {item.language}</small>
+              </span>
+            </button>
+          </Fragment>;
+        })}
         {loading ? <p>Loading history…</p> : historyError ? <p>Could not load history. <button onClick={() => setRefresh(n => n+1)}>Retry</button></p> :
-          more ? <button className={css.new} onClick={() => setBefore(items[items.length-1].id)}>Load older summaries</button> :
+          more ? <button className={css.link} onClick={() => setBefore(items[items.length-1].id)}>Load older summaries</button> :
           held && !items.length ? <p>Your summaries will appear here.</p> : null}
-      </div>
     </aside>
-    <main ref={content} className={css.page}><div className={css.column}>
-    <h1>TL;DR</h1>
+    <main inert={drawer} ref={content} className={css.page}><div className={css.column}>
+
     {!result && <form onSubmit={e => {e.preventDefault(); void submit();}}>
+      <h1>New summary</h1>
       <label htmlFor="article-url">Public article URL</label>
       <div className={css.row}>
         <input id="article-url" type="url" placeholder="https://…" required value={url} disabled={busy}
@@ -147,19 +211,25 @@ function Page() {
         !valid ? 'Choose an available model to summarize this article.' :
         'Pi Roam sends the article to the selected model, archives the private session and saves the summary in History.'}</p>
     </form>}
-    <div role="status" style={{minHeight:24}}>{hold.kind === 'failed' || hold.kind === 'unavailable' ? 'Reader unavailable. Only the owner can use TL;DR.' : busy ? 'The Pi Roam agent is reading the article…' : status}</div>
+    <div role="status" className={css.status}>{hold.kind === 'failed' || hold.kind === 'unavailable' ? 'Reader unavailable. Only the owner can use TL;DR.' : busy ? 'The Pi Roam agent is reading the article…' : status}</div>
     {result && <article>
-      <a href={result.source} target="_blank" rel="noreferrer">{new URL(result.source).hostname} · Open original</a>
-      <h2>{result.title}</h2>
-      <p className={css.meta}>{date.format(result.created)} · {result.language} · {result.model}</p>
-      <h3>Summary</h3>
+      <div className={css.meta}>
+        <SourceMark source={result.source}/><strong>{new URL(result.source).hostname}</strong>
+        <time dateTime={new Date(result.created).toISOString()}>{date.format(result.created)}</time>
+        <a href={result.source} target="_blank" rel="noreferrer">Open original</a>
+      </div>
+      <h1>{result.title}</h1>
       <p>{result.summary}</p>
-      <h3>Key takeaways</h3>
-      <ul>{result.points.map((p,i) => <li key={i}>{p}</li>)}</ul>
-      <button className={css.action} onClick={() => void copy(result)}>Copy with source</button>
-      <button className={css.again} onClick={() => {setLanguage(result.language);clear();}}>Use this URL again</button>
+      <h2><Icon name="spark"/>Key takeaways</h2>
+      <ol>{result.points.map((p,i) => <li key={i}>{p}</li>)}</ol>
+      <footer className={css.meta}>
+        <span className={css.model}><Icon name="layers"/>{result.model} · {result.language}</span>
+        <button className={css.link} onClick={() => void copy(result)}>Copy with source</button>
+        <button className={css.link} onClick={() => {setLanguage(result.language);clear();content.current?.scrollTo(0,0);}}>Use this URL again</button>
+      </footer>
+      <div role="status" className={css.feedback}>{copyStatus}</div>
     </article>}
-  </div></main></div>;
+  </div></main></div></div>;
 }
 export default defineFacet((_host,self) => {
   self.contribute(Translations,messages.translations);

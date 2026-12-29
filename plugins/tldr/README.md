@@ -6,11 +6,17 @@ Try https://www.python.org/doc/essays/blurb/.
 
 The app remembers your model choice on this device. It does not change your session defaults. If a model disappears, select another one. Add providers in Global to make them available to new sessions there.
 
+## Workspace Reader
+
+Choose **System** to follow your device theme. Choose **Light** or **Dark** to override it in TL;DR. The app remembers your choice on this device.
+
+Use the sidebar button next to **TL;DR** to hide or show history. On small screens, press Escape or tap outside history to close it.
+
 ## History
 
-TL;DR saves each successful summary to your private history on the Pi Roam server. Select a title in the left sidebar to reopen it. On a small screen, open **History** first. Reading a saved summary does not contact the website or the model provider.
+TL;DR saves each successful summary to your private history on the Pi Roam server. Select a title in the left sidebar to reopen it. On a small screen, select **Show history** first. Reading a saved summary does not contact the website or the model provider.
 
-Select **+ New summary** to start with an empty form. Select **Use this URL again** to reuse the link. A new request creates a separate entry. Use **Load older summaries** to see earlier entries.
+Select **New summary** (+) to start with an empty form. Select **Use this URL again** to reuse the link. A new request creates a separate entry. Use **Load older summaries** to see earlier entries.
 
 History starts with version 0.3.0. It does not import old sessions. Each entry retains the full source URL, title, summary, takeaways, language, model name and time. Submit only public links without sensitive parameters. History has no automatic expiry.
 
