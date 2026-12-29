@@ -149,7 +149,7 @@ function Page() {
     </form>}
     <div role="status" style={{minHeight:24}}>{hold.kind === 'failed' || hold.kind === 'unavailable' ? 'Reader unavailable. Only the owner can use TL;DR.' : busy ? 'The Pi Roam agent is reading the article…' : status}</div>
     {result && <article>
-      <a href={result.source} target="_blank" rel="noreferrer">{new URL(result.source).hostname} · Open original ↗</a>
+      <a href={result.source} target="_blank" rel="noreferrer">{new URL(result.source).hostname} · Open original</a>
       <h2>{result.title}</h2>
       <p className={css.meta}>{date.format(result.created)} · {result.language} · {result.model}</p>
       <h3>Summary</h3>
