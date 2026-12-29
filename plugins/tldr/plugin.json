@@ -1,6 +1,6 @@
 {
   "name": "jeroendee.tldr",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "TL;DR",
   "description": "Summarize public articles with your Pi Roam agent.",
   "requires": ["pi.home", "pi.sessions", "pi.harness", "pi.providers"]

@@ -1,20 +1,25 @@
-import { BACKGROUND_CONTEXT, defineFacet, sessionOf, withAbortSignal, withTicks, Workspace } from '@earendil-works/pi-roam/v1';
+import { BACKGROUND_CONTEXT, defineFacet, sessionOf, uuidv7, withAbortSignal, withTicks, Workspace } from '@earendil-works/pi-roam/v1';
 import { admitOwner, makeWorkspace, ServerRuntime, Things } from '@earendil-works/pi-roam/v1/server';
 import { SessionControl, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { article, Notice } from './article.ts';
 import { Reader, Summarizer } from './contract.ts';
 import { parseSummary, prompt } from './summary.ts';
 
+import { History, serveHistory } from './history.ts';
+
 export default defineFacet(host => {
+  serveHistory(host);
   host.serve(Reader, (_,principal,_admitted,self) => {
     const runtime = self.registry(ServerRuntime);
+    if (principal.kind !== 'person') throw new Notice('Only the owner can use TL;DR.');
+    const person = principal.person;
+    const history = self.get(History,{});
     return {
+      history: ({before},ctx) => history.page({person,before},ctx),
       async read({url,language,model},ctx) {
-        const empty = {title:'',source:'',summary:'',points:[]};
         const timeout = AbortSignal.timeout(120000);
         let failure = 'Could not load the article. Check the URL and try again.';
         try {
-          if (principal.kind !== 'person') throw new Notice('Only the owner can use TL;DR.');
           const {title,source,text} = await article(url);
           if (text.length > 60000) throw new Notice('This article exceeds 60,000 characters. Try a shorter article.');
           failure = 'Check the selected model. Sign in to its provider if necessary.';
@@ -25,7 +30,7 @@ export default defineFacet(host => {
             const parent = await things.pi({},root);
             const {workspace} = await makeWorkspace(things,SessionWorkspace,{
               workspace:parent,name:'TL;DR',input:{model,shared:false,location:null},
-              by:{kind:'person',person:principal.person},
+              by:{kind:'person',person},
             },root);
             return {workspace,parent};
           },ctx);
@@ -40,7 +45,13 @@ export default defineFacet(host => {
               return result.answers.at(-1)?.text ?? '';
             },withAbortSignal(timeout,ctx));
             if (!answer) throw new Notice(failure);
-            return {title,source,...parseSummary(answer),error:''};
+            const result = {title,source,...parseSummary(answer),id:uuidv7(),created:Date.now(),language,model:model.model};
+            try {
+              await history.save({person,result},ctx);
+              return {result,error:''};
+            } catch {
+              return {result,error:'Could not save this summary to History. Copy it before leaving.'};
+            }
           } finally {
             await server.root(async root => {
               const above = await root.get(Workspace,{workspace:parent});
@@ -49,7 +60,7 @@ export default defineFacet(host => {
               .catch(() => console.warn('TL;DR: Could not archive the private session.',session));
           }
         } catch (e) {
-          return {...empty,error:timeout.aborted ? 'The agent timed out. Try again.' : e instanceof Notice ? e.message : failure};
+          return {result:null,error:timeout.aborted ? 'The agent timed out. Try again.' : e instanceof Notice ? e.message : failure};
         }
       },
     };

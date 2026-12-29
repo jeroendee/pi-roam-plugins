@@ -6,6 +6,14 @@ Try https://www.python.org/doc/essays/blurb/.
 
 The app remembers your model choice on this device. It does not change your session defaults. If a model disappears, select another one. Add providers in Global to make them available to new sessions there.
 
+## History
+
+TL;DR saves each successful summary to your private history on the Pi Roam server. Select a title in the left sidebar to reopen it. On a small screen, open **History** first. Reading a saved summary does not contact the website or the model provider.
+
+Select **+ New summary** to start with an empty form. Select **Use this URL again** to reuse the link. A new request creates a separate entry. Use **Load older summaries** to see earlier entries.
+
+History starts with version 0.3.0. It does not import old sessions. Each entry retains the full source URL, title, summary, takeaways, language, model name and time. Submit only public links without sensitive parameters. History has no automatic expiry.
+
 ## Data and access
 
 Pi Roam sends the article text to the selected provider. Your plan or provider may charge for this request. The app does not need a separate API key. Each request uses a new private Pi Roam session. The agent cannot use tools. Pi Roam archives the session after the request. The archive retains the article text and response.
@@ -31,6 +39,7 @@ For an existing registration, use `pi-roam apply` instead of the last command. D
 - `contract.ts` defines the owner-facing reader and the server-only worker method.
 - `article.ts` checks each address and extracts text with Defuddle.
 - `server.ts` creates a private session with the selected model. It reads the final answer and archives the session.
+- `history.ts` stores summaries by person and returns the newest entries first.
 - `worker.ts` checks the session model and disables tools before submitting text through `SessionHarness`.
 - `summary.ts` builds the prompt and validates the response.
 
