@@ -6,6 +6,7 @@ Persoonlijke Pi Roam-plugins. Elke map onder `plugins/` is een zelfstandige loka
 | --- | --- | --- |
 | [Eigen avatar](plugins/avatar/) | Toon je eigen foto in plaats van je initiaal op Home, in je profiel en bij je account. | Pi Roam 1.12, `pi.chrome` |
 | [Tailscale Machines](plugins/tailscale/) | Ontdek Tailscale SSH-machines, test de verbinding en voeg ze toe als SSH-host. | Pi Roam 1.12, `pi.ssh`, Tailscale CLI, OpenSSH |
+| [TL;DR](plugins/tldr/) | Vat openbare HTTPS-artikelen samen in de taal van je keuze. Bekijk eerdere samenvattingen in je privégeschiedenis. | Pi Roam 1.12, `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, een ingesteld AI-model en toegang als eigenaar |
 
 ## Eén plugin installeren
 
@@ -13,10 +14,16 @@ Kloon de private repository eenmalig op de machine waar Pi Roam draait. Gebruik 
 
 ```sh
 gh repo clone jeroendee/pi-roam-plugins ~/pi-roam-plugins
-pi-roam plugin install ~/pi-roam-plugins/plugins/tailscale
+cd ~/pi-roam-plugins
 ```
 
-Voor Eigen avatar gebruik je `pi-roam plugin install ~/pi-roam-plugins/plugins/avatar` in plaats van het Tailscale-commando.
+Kies één plugin uit de tabel. Kies je TL;DR? Volg dan de [installatiestappen](plugins/tldr/README.md#install).
+
+Gebruik voor andere plugins de mapnaam uit de link in de tabel. Vervang bijvoorbeeld voor Eigen avatar `tailscale` door `avatar`:
+
+```sh
+pi-roam plugin install ~/pi-roam-plugins/plugins/tailscale
+```
 
 Geen `pi-roam` in je PATH? Kies op de Plugins-pagina **Add plugin** en geef het volledige lokale pad van de submap op. Installeer dezelfde plugin niet ook via een andere bron. De bovenliggende map declareert de hele collectie via `chord.plugins`.
 
@@ -25,7 +32,9 @@ Geen `pi-roam` in je PATH? Kies op de Plugins-pagina **Add plugin** en geef het 
 ```sh
 cd ~/pi-roam-plugins
 git pull --ff-only
-pi-roam apply
 ```
 
-Of gebruik **Apply** in Pi Roam na het ophalen van de wijzigingen. De checkout bevat alle plugins, maar alleen geregistreerde bronnen worden geladen. Ontwikkel en test elke plugin in zijn eigen map; commit geen lokale configuratie of geheimen.
+Gebruik je TL;DR? Voer dan eerst de [stappen voor `cd` en `npm ci`](plugins/tldr/README.md#install) uit.
+Voer daarna `pi-roam apply` uit of kies **Apply** in Pi Roam.
+
+De checkout bevat alle plugins, maar alleen geregistreerde bronnen worden geladen. Ontwikkel en test elke plugin in zijn eigen map; commit geen lokale configuratie of geheimen.
