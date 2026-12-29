@@ -1,0 +1,7 @@
+{
+  "name": "jeroendee.tldr",
+  "version": "0.1.0",
+  "title": "TL;DR",
+  "description": "Lees de kern van een openbaar artikel.",
+  "requires": ["pi.home"]
+}
