@@ -10,7 +10,7 @@ Open **Journal** on Pi Roam Home. Type or paste trusted Markdown. Select **Save*
 4. Check the result. Use **Regenerate** for a new version or **Undo** to restore the link. Then edit the draft as needed.
 5. Select **Save** only when the text is ready. You can also save a link without generating a summary.
 
-For a collection, dashboard or tool, the model can describe the purpose of the source instead of summarizing individual items. If the article reader finds too little text, Journal uses the title, headings, page descriptions and short excerpts. The model must quote supporting text for a description. Journal checks that the quote occurs in the source. This check does not verify the interpretation. Review the draft before you save it.
+For a collection, dashboard or tool, the model can describe the purpose of the source instead of summarizing individual items. If the article reader finds too little text, Journal uses the title, headings, page descriptions and short excerpts. On large collections, Journal also checks the paragraph directly after the main heading. The model must quote supporting text for a description. Journal checks that the quote occurs in the source. This check does not verify the interpretation. Review the draft before you save it.
 
 If the source does not provide enough information, Journal keeps the link. You can still save it. A network or model failure does not trigger a second request.
 

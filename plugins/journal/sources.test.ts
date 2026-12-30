@@ -71,3 +71,14 @@ test('preserve a bare title; use descriptive metadata without truncating an over
   const page = `<html><head><title>Map</title><meta name="description" content="${context}"></head><body><p>${'road '.repeat(13000)}</p></body></html>`;
   assert.deepEqual(article(page,url),{title:'Map',text:'',context:`Map\n${context}`});
 });
+
+test('retain the introduction above a large collection, not the individual posts', () => {
+  const intro = 'This page tracks reports from several forums.';
+  const post = '<article><p>Unrelated discussion from a visitor. </p></article>';
+  const html = `<html><head><title>Reports</title></head><body><div><h1>Reports</h1>
+    <p>This page tracks reports from <a href="/list">several forums</a>.</p></div>
+    <section><h2>Issues</h2>${post.repeat(1800)}</section></body></html>`;
+  const result = article(html,new URL('https://example.org/reports'));
+  assert.ok(result.context?.includes(intro));
+  assert.doesNotMatch(result.context!,/Unrelated discussion/);
+});

@@ -74,8 +74,12 @@ export function article(html:string, url:URL):Source {
   const clean = (value?:string|null) => value?.replace(/\s+/g,' ').trim().slice(0,600) ?? '';
   const meta = (key:string) => clean(dom.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.getAttribute('content'));
   const title = clean(dom.querySelector('title')?.textContent) || meta('og:title') || clean(dom.querySelector('h1')?.textContent);
+  // Large collections can lose their page introduction during article extraction.
+  const lead = dom.querySelector('h1 + p');
+  const intro = lead && !lead.closest('article,aside,nav,footer,[hidden]')
+    && !lead.querySelector('script,style,template,[hidden]') ? clean(lead.textContent) : '';
   const headings = [...dom.querySelectorAll('h1,h2')].slice(0,8).map(el => clean(el.textContent));
-  const details = [meta('description'),meta('og:description'),meta('twitter:description'),...headings]
+  const details = [intro,meta('description'),meta('og:description'),meta('twitter:description'),...headings]
     .filter(value => value && value !== title);
   const context = [...new Set([title,...details])].filter(Boolean).join('\n').slice(0,3000);
   let text = '';
