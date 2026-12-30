@@ -82,7 +82,7 @@ export function Summaries({text,saving,change}:Props) {
     </div>
     <div role="status" data-error={!!problem}>{problem || (busy ? 'Reading the source… Edit or save to discard the result.' :
       !valid ? 'Choose a model for a Dutch summary. You can also save the link as is.' :
-      active ? 'Review the Dutch summary above. Nothing has been saved.' :
+      active ? 'Review the Dutch text above. Nothing has been saved.' :
       'Dutch preview only. Your model receives the public source, not your notes.')}</div>
   </section>;
 }

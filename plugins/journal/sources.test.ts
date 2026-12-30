@@ -51,3 +51,23 @@ test('read only the requested X post text, not its author footer or script', asy
   assert.throws(() => post(embed('https://t.co/example'),'20'),Notice);
   await assert.rejects(source('https://x.com/ada/status/20/other'),Notice);
 });
+
+test('use public context for a collection even without article prose', () => {
+  const page = `<html><head><meta property="og:title" content="Product watch">
+    <meta property="og:description" content="A collection of public reactions to a product."></head>
+    <body><h1>Community reactions</h1><h2>Recent mentions</h2><script>secret()</script></body></html>`;
+  const result = article(page,new URL('https://example.org/?private=1'));
+  assert.equal(result.title,'Product watch');
+  assert.equal(result.text,'');
+  assert.match(result.context!,/collection of public reactions/);
+  assert.match(result.context!,/Recent mentions/);
+  assert.doesNotMatch(result.context!,/secret|private/);
+});
+
+test('preserve a bare title; use descriptive metadata without truncating an oversized article', () => {
+  const url = new URL('https://example.org/');
+  assert.throws(()=>article('<html><head><title>A long but ambiguous website title</title></head><body></body></html>',url),Notice);
+  const context = 'Public map of the local cycle network.';
+  const page = `<html><head><title>Map</title><meta name="description" content="${context}"></head><body><p>${'road '.repeat(13000)}</p></body></html>`;
+  assert.deepEqual(article(page,url),{title:'Map',text:'',context:`Map\n${context}`});
+});

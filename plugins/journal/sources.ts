@@ -8,7 +8,7 @@ import { parseHTML } from 'linkedom/worker';
 
 const Defuddle = DefuddleBundle as unknown as typeof import('defuddle').default;
 export class Notice extends Error {}
-type Source = {title:string; text:string};
+export type Source = {title:string; text:string; context?:string};
 
 // Pin one checked IPv4 address to the TLS request. Never pass a redirect to another host.
 export function allowed(ip:string) {
@@ -70,15 +70,35 @@ async function download(url:URL, type:'text/html'|'application/json', signal:Abo
 export function article(html:string, url:URL):Source {
   const dom = parseHTML(html).document;
   Object.defineProperty(dom,'URL',{value:url.href});
-  const result = new Defuddle(dom, {url:url.href, useAsync:false,
-    fetch:async () => { throw new Error('Offline extraction'); },
-  }).parse();
-  const {document} = parseHTML(`<html><body>${result.content}</body></html>`);
-  const text = [...document.querySelectorAll('p,li,blockquote')]
-    .filter(el => !el.querySelector('p,li,blockquote'))
-    .map(el => el.textContent?.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
-  if (text.length < 150) throw new Notice('Not enough readable text. Try a public article.');
-  return {title:result.title?.trim() || url.hostname, text};
+  // Capture page-level evidence before the article reader changes the DOM.
+  const clean = (value?:string|null) => value?.replace(/\s+/g,' ').trim().slice(0,600) ?? '';
+  const meta = (key:string) => clean(dom.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.getAttribute('content'));
+  const title = clean(dom.querySelector('title')?.textContent) || meta('og:title') || clean(dom.querySelector('h1')?.textContent);
+  const headings = [...dom.querySelectorAll('h1,h2')].slice(0,8).map(el => clean(el.textContent));
+  const details = [meta('description'),meta('og:description'),meta('twitter:description'),...headings]
+    .filter(value => value && value !== title);
+  const context = [...new Set([title,...details])].filter(Boolean).join('\n').slice(0,3000);
+  let text = '';
+  let extractedTitle = '';
+  try {
+    const result = new Defuddle(dom, {url:url.href, useAsync:false,
+      fetch:async () => { throw new Error('Offline extraction'); },
+    }).parse();
+    extractedTitle = result.title?.trim();
+    const {document} = parseHTML(`<html><body>${result.content}</body></html>`);
+    text = [...document.querySelectorAll('p,li,blockquote')]
+      .filter(el => !el.querySelector('p,li,blockquote'))
+      .map(el => el.textContent?.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+  } catch { /* The page metadata can still describe a tool or collection. */ }
+  if (text.length < 150 || text.length + context.length > 60_000) {
+    const excerpt = text.length < 150 && text !== title ? text : '';
+    const evidence = [context,excerpt].filter(Boolean).join('\n');
+    if ((!details.length && !excerpt) || evidence.length < 24) {
+      throw new Notice('Not enough public information to describe this page. You can save the link as is.');
+    }
+    return {title:title || extractedTitle || url.hostname, text:'', context:evidence};
+  }
+  return {title:extractedTitle || title || url.hostname, text, ...(details.length ? {context} : {})};
 }
 
 export function post(data:string, id:string):Source {
@@ -123,10 +143,10 @@ async function video(id:string, signal:AbortSignal):Promise<Source> {
     '--use-extractors','youtube','--no-playlist','--simulate','--ignore-no-formats-error',
     '--socket-timeout','5','--retries','0','--extractor-retries','0',
     '--write-subs','--write-auto-subs','--sub-format','json3','--sub-langs','nl,en,nl-orig,en-orig',
-    '--print','%(.{title,requested_subtitles})j','--',`https://www.youtube.com/watch?v=${id}`,
+    '--print','%(.{title,description,requested_subtitles})j','--',`https://www.youtube.com/watch?v=${id}`,
   ], {timeout:16000, killSignal:'SIGKILL', maxBuffer:256_000, encoding:'utf8',
     env:{PATH:process.env.PATH,HOME:'/nonexistent',LANG:'C.UTF-8'}});
-  const {title,requested_subtitles:tracks} = JSON.parse(stdout);
+  const {title,description,requested_subtitles:tracks} = JSON.parse(stdout);
   if (typeof title !== 'string' || !title.trim()) throw new Notice('Cannot read the video title.');
   for (const language of ['nl-orig','en-orig','nl','en']) {
     const track = tracks?.[language];
@@ -138,6 +158,9 @@ async function video(id:string, signal:AbortSignal):Promise<Source> {
       const text = transcript(await download(url,'application/json',signal));
       if (text) return {title,text};
     } catch { if (signal.aborted) break; }
+  }
+  if (typeof description === 'string' && description.trim().length >= 24) {
+    return {title,text:'',context:`${title.slice(0,250)}\n${description.trim().slice(0,2700)}`};
   }
   throw new Notice('No readable Dutch or English captions are available for this video.');
 }
@@ -165,5 +188,5 @@ export async function source(raw:string):Promise<Source> {
     throw new Notice('Cannot read this page. Use a direct public article link.');
   }
   if (result.text.length > 60_000) throw new Notice('This source exceeds 60,000 characters. Try a shorter source.');
-  return {title:result.title.replace(/\s+/g,' ').trim().slice(0,250), text:result.text};
+  return {...result,title:result.title.replace(/\s+/g,' ').trim().slice(0,250)};
 }

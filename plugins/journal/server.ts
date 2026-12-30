@@ -32,8 +32,7 @@ export default defineFacet(host => {
         const timeout = AbortSignal.timeout(120000);
         let failure = 'Could not read the public source. Check the URL and try again.';
         try {
-          const {title,text} = await source(url);
-          if (!text.trim()) throw new Notice('No public text found.');
+          const material = await source(url);
           failure = 'Check the selected model and sign in to its provider if necessary.';
           const server = runtime.value.host;
           // Apply the picker choice to this private session only.
@@ -50,16 +49,16 @@ export default defineFacet(host => {
           try {
             const answer = await server.root(async root => {
               const worker = await root.get(Summarizer,{session});
-              const status = await worker.run({model,prompt:prompt(text)},root);
+              const status = await worker.run({model,prompt:prompt(material)},root);
               if (status !== 'done') return '';
               const control = await root.get(SessionControl,{session});
               const result = await control.answer({entries:10},root);
               return result.answers.at(-1)?.text ?? '';
             },withAbortSignal(timeout,ctx));
             if (!answer) throw new Notice(failure);
-            const summary = parseSummary(answer);
-            if (!summary) throw new Notice('The model did not return a short summary. Try again.');
-            return {title,summary,error:''};
+            const summary = parseSummary(answer,material);
+            if (!summary) throw new Notice('No reliable summary or description is available. You can save the link as is.');
+            return {title:material.title,summary,error:''};
           } finally {
             await server.root(async root => {
               const above = await root.get(Workspace,{workspace:parent});
