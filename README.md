@@ -38,7 +38,7 @@ cd ~/pi-roam-plugins
 git pull --ff-only
 ```
 
-Gebruik je Journal? Installeer de [afhankelijkheden](plugins/journal/README.md#setup) opnieuw voordat je de wijziging toepast.
+Gebruik je Journal? Installeer alleen de [runtimepakketten](plugins/journal/README.md#setup) opnieuw voordat je de wijziging toepast.
 
 Gebruik je TL;DR? Voer dan eerst de [stappen voor `cd` en `npm ci`](plugins/tldr/README.md#install) uit.
 Voer daarna `pi-roam apply` uit of kies **Apply** in Pi Roam.

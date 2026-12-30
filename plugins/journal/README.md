@@ -37,7 +37,7 @@ Use Node.js 26, Pi Roam 1.12 and SilverBullet 3.0.1 with conditional HTTP writes
 
 ```sh
 cd plugins/journal
-npm ci --omit=dev --legacy-peer-deps --ignore-scripts
+npm ci --legacy-peer-deps --ignore-scripts
 ```
 
 6. In that folder, run `pi-roam plugin install "$PWD"`. For an existing installation, run `pi-roam apply` instead.
@@ -63,3 +63,11 @@ Editing starts a new submission. A server restart or plugin reload clears retry 
 ## Checks
 
 Run `npm test` with Node.js 26. Run `pi-roam plugin check .` from this folder.
+
+The lockfile contains only runtime packages. Pi Roam supplies the peer dependency. Keep the development tools outside the installed plugin folder. For type checks, copy the plugin to a separate directory. Run these commands in the copy:
+
+```sh
+npm ci --legacy-peer-deps --ignore-scripts
+npm install --no-save --legacy-peer-deps --ignore-scripts @earendil-works/pi-roam@1.12.0 @types/node@22.19.19 typescript@7.1.1-rc
+npx tsc --noEmit
+```
