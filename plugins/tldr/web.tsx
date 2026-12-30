@@ -38,6 +38,9 @@ const paths = {
   System:'M2 4H22V17H2ZM12 17V21M8 21H16',
   Light:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   Dark:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+  language:'M2 5h12M8 2v3M4 8q2 5 8 8M12 5Q10 14 2 17M12 22l5-13 5 13m-8-4h6',
+  down:'M6 9l6 6 6-6',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.3',
   trash:'M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17',
   panel:'M3 4H21V20H3ZM9 4V20', plus:'M12 5V19M5 12H19',
   spark:'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2v6m-3-3h6',
@@ -233,27 +236,30 @@ function Page() {
 
     {!result && <form onSubmit={e => {e.preventDefault(); void submit();}}>
       <h1>New summary</h1>
-      <label htmlFor="article-url">Public article URL</label>
-      <div className={css.row}>
-        <input id="article-url" type="url" placeholder="https://…" required value={url} disabled={busy}
-          onChange={e => {clear(); setUrl(e.target.value);}} />
-        <button className={css.action} disabled={!held || busy || !valid || !url.trim()}>{busy ? 'Summarizing…' : 'Summarize'}</button>
-      </div>
-      <fieldset disabled={busy} className={css.settings}>
-        <div><span>Model</span>
-          <ModelPicker models={models} value={model} addProvidersAt={global}
-            onChange={busy ? undefined : next => {clear(); setModel(next);}} />
+      <div className={css.composer}>
+        <label htmlFor="article-url">Public article URL</label>
+        <div className={css.row}>
+          <input id="article-url" type="url" placeholder="https://…" required value={url} disabled={busy}
+            onChange={e => {clear(); setUrl(e.target.value);}} />
+          <button className={css.action} disabled={!held || busy || !valid || !url.trim()}>{busy ? 'Summarizing…' : 'Summarize'}</button>
         </div>
-        <label>Summary language
-          <select value={language} onChange={e => {clear();setLanguage(e.target.value as LanguageChoice);}}>
-            <option value="Auto">Auto (article language)</option><option>English</option><option>Dutch</option>
-          </select>
-        </label>
-      </fieldset>
-      <p>{offered.kind === 'failed' || offered.kind === 'unavailable' ? 'Cannot load Pi Roam models.' :
+        <fieldset disabled={busy} className={css.settings}>
+          <div><span><Icon name="spark" /><span>Model<span className={css.reasoning}> and thinking level</span></span></span>
+            <ModelPicker models={models} value={model} addProvidersAt={global}
+              onChange={next => {if (!busy) {clear(); setModel(next);}}} />
+          </div>
+          <label><span><Icon name="language" />Summary language</span>
+            <select value={language} onChange={e => {clear();setLanguage(e.target.value as LanguageChoice);}}>
+              <option value="Auto">Auto (article language)</option><option>English</option><option>Dutch</option>
+            </select>
+            <Icon name="down" />
+          </label>
+        </fieldset>
+      </div>
+      <p><Icon name="info" /><span>{offered.kind === 'failed' || offered.kind === 'unavailable' ? 'Cannot load Pi Roam models.' :
         !models ? 'Loading models…' : !models.some(row => row.models.length) ? 'Add a model provider in Pi Roam.' :
         !valid ? 'Choose an available model to summarize this article.' :
-        'Pi Roam sends the article to the selected model, archives the private session and saves the summary in History.'}</p>
+        'Your model receives the article. Pi Roam saves the summary in History and archives the private session.'}</span></p>
     </form>}
     <div role="status" className={css.status}>{hold.kind === 'failed' || hold.kind === 'unavailable' ? 'Reader unavailable. Only the owner can use TL;DR.' : busy ? 'The Pi Roam agent is reading the article…' : status}</div>
     {result && <article>

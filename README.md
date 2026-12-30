@@ -6,7 +6,7 @@ Persoonlijke Pi Roam-plugins. Elke map onder `plugins/` is een zelfstandige loka
 | --- | --- | --- |
 | [Eigen avatar](plugins/avatar/) | Toon je eigen foto in plaats van je initiaal op Home, in je profiel en bij je account. | Pi Roam 1.12, `pi.chrome` |
 | [Tailscale Machines](plugins/tailscale/) | Ontdek Tailscale SSH-machines, test de verbinding en voeg ze toe als SSH-host. | Pi Roam 1.12, `pi.ssh`, Tailscale CLI, OpenSSH |
-| [TL;DR](plugins/tldr/) | Vat openbare HTTPS-artikelen samen in de taal van het artikel. Bij twijfel gebruikt TL;DR Engels. Klap de geschiedenis in om rustig te lezen. Kies System, Light of Dark. Herken de bron aan het sitepictogram. Verwijder afzonderlijke samenvattingen uit je geschiedenis. | Pi Roam 1.12, `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, een ingesteld AI-model en toegang als eigenaar |
+| [TL;DR](plugins/tldr/) | Vat openbare HTTPS-artikelen samen in de taal van het artikel. Bij twijfel gebruikt TL;DR Engels. Kies het model en de taal onder de URL. Klap de geschiedenis in om rustig te lezen. Kies System, Light of Dark. Herken de bron aan het sitepictogram. Verwijder afzonderlijke samenvattingen uit je geschiedenis. | Pi Roam 1.12, `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, een ingesteld AI-model en toegang als eigenaar |
 
 ## Eén plugin installeren
 

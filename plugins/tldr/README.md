@@ -1,6 +1,6 @@
 # TL;DR
 
-Open **TL;DR** on Home as the Pi Roam owner. Paste a public HTTPS article URL. Choose a model from a configured provider. Select a thinking level if the model offers one. Keep **Auto** or select **English** or **Dutch**. Click **Summarize**.
+Open **TL;DR** on Home as the Pi Roam owner. Paste a public HTTPS article URL. Use the controls below the URL to choose the model and language. Select a thinking level if the model offers one. Keep **Auto** or select **English** or **Dutch**. Click **Summarize**.
 
 Try https://www.python.org/doc/essays/blurb/.
 
