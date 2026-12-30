@@ -1,0 +1,12 @@
+{
+  "name": "jeroendee-cybertron",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monitor CPU, memory and disk usage on the Pi Roam server.",
+  "license": "UNLICENSED",
+  "keywords": ["pi-roam-plugin"],
+  "exports": { "./contract.ts": "./contract.ts" },
+  "devDependencies": { "@earendil-works/pi-roam": "^1.12.0" },
+  "type": "module",
+  "peerDependencies": { "@earendil-works/pi-roam": "^1.12.0" }
+}

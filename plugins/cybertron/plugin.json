@@ -1,0 +1,7 @@
+{
+  "name": "jeroendee.cybertron",
+  "version": "0.1.0",
+  "title": "Cybertron",
+  "description": "Monitor CPU, memory and disk usage on the Pi Roam server.",
+  "requires": ["pi.home"]
+}
