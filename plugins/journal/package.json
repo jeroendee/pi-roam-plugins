@@ -1,0 +1,12 @@
+{
+  "name": "jeroendee-journal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Save notes to your daily SilverBullet journal.",
+  "license": "UNLICENSED",
+  "keywords": ["pi-roam-plugin"],
+  "exports": { "./contract.ts": "./contract.ts" },
+  "devDependencies": { "@earendil-works/pi-roam": "^1.12.0" },
+  "type": "module",
+  "peerDependencies": { "@earendil-works/pi-roam": "^1.12.0" }
+}

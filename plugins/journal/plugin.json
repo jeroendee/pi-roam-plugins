@@ -1,0 +1,7 @@
+{
+  "name": "jeroendee.journal",
+  "version": "0.1.0",
+  "title": "Journal",
+  "description": "Save notes to your daily SilverBullet journal.",
+  "requires": ["pi.home"]
+}
