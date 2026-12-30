@@ -38,6 +38,7 @@ const paths = {
   System:'M2 4H22V17H2ZM12 17V21M8 21H16',
   Light:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   Dark:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+  trash:'M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17',
   panel:'M3 4H21V20H3ZM9 4V20', plus:'M12 5V19M5 12H19',
   spark:'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2v6m-3-3h6',
   layers:'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
@@ -46,7 +47,10 @@ function Icon({name}:{name:keyof typeof paths}) {
   return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 }
-function SourceMark({source}:{source:string}) {
+function SourceMark({source,icons}:{source:string;icons:Map<string,string>}) {
+  const icon = icons.get(new URL(source).origin);
+  const [failed,setFailed] = useState('');
+  if (icon && icon !== failed) return <img className={css.mark} alt="" src={icon} onError={() => setFailed(icon)} />;
   const host = new URL(source).hostname.replace(/^www\./,'');
   return <span aria-hidden="true" className={css.mark} style={{backgroundColor:`hsl(${host.charCodeAt(0)*37%360} 42% 40%)`}}>{host[0].toUpperCase()}</span>;
 }
@@ -65,6 +69,24 @@ function Page() {
   const [language,setLanguage] = useState<'English'|'Dutch'>('English');
   const [busy,setBusy] = useState(false);
   const [result,setResult] = useState<Saved>();
+  const [icons,setIcons] = useState(new Map<string,string>());
+  const fetchIcon = held?.plain.favicon;
+  const {overlap:loadIcon} = useAction(held);
+  useEffect(() => {
+    // Do not contact every site when opening history. Reuse an icon after opening one summary.
+    if (!result || !fetchIcon) return;
+    const origin = new URL(result.source).origin;
+    if (icons.has(origin)) return;
+    let current = true;
+    void loadIcon(ctx => fetchIcon({id:result.id},ctx)).then(answer => {
+      if (current && answer.kind === 'done') setIcons(previous => new Map(previous).set(origin,answer.value));
+    });
+    return () => {current = false;};
+  },[result,fetchIcon,icons,loadIcon]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [target,setTarget] = useState<Saved>();
+  const [removing,setRemoving] = useState(false);
+  const [removeError,setRemoveError] = useState(false);
   const [items,setItems] = useState<Saved[]>([]);
   const [more,setMore] = useState(false);
   const [loading,setLoading] = useState(false);
@@ -123,6 +145,21 @@ function Page() {
     setUrl(item?.source ?? '');
     content.current?.scrollTo(0,0);
   }
+  async function remove() {
+    if (!held || !target || removing) return;
+    setRemoving(true);
+    setRemoveError(false);
+    try {
+      const answer = await run(ctx => held.plain.remove({id:target.id},ctx));
+      if (answer.kind !== 'done') {setRemoveError(true); return;}
+      setItems(previous => previous.filter(item => item.id !== target.id));
+      if (result?.id === target.id) show();
+      if (more && items.length === 1) setBefore(target.id);
+      dialog.current?.close();
+      toggle.current?.focus();
+    } catch { setRemoveError(true); }
+    finally { setRemoving(false); }
+  }
   async function submit() {
     if (!held || busy || !model || !valid) return;
     clear(); setBusy(true);
@@ -151,7 +188,7 @@ function Page() {
   yesterday.setDate(today.getDate()-1);
   const toggleLabel = expanded ? 'Hide history' : 'Show history';
   return <div ref={shell} className={css.shell} data-theme={theme} data-narrow={narrow}
-    onKeyDown={e => { if (drawer && e.key === 'Escape') { e.stopPropagation(); closeDrawer(); } }}>
+    onKeyDown={e => { if (drawer && !dialog.current?.open && e.key === 'Escape') { e.stopPropagation(); closeDrawer(); } }}>
     <header className={css.bar}>
       <button ref={toggle} aria-label={toggleLabel} title={toggleLabel} aria-expanded={expanded} aria-controls="history-list"
         onClick={() => narrow ? setDrawer(!drawer) : setCollapsed(!collapsed)}><Icon name="panel" /></button>
@@ -172,13 +209,19 @@ function Page() {
           const group = day.format(item.created);
           return <Fragment key={item.id}>
             {(!i || day.format(items[i-1].created) !== group) && <h2>{group === day.format(today) ? 'Today' : group === day.format(yesterday) ? 'Yesterday' : group}</h2>}
+            <div className={css.historyRow}>
             <button className={css.item} disabled={busy} title={item.title}
               aria-current={item.id === result?.id ? 'true' : undefined} onClick={() => show(item)}>
-              <SourceMark source={item.source}/>
+              <SourceMark icons={icons} source={item.source}/>
               <span className={css.entry}><strong>{item.title}</strong>
                 <small>{new URL(item.source).hostname} · <time dateTime={new Date(item.created).toISOString()}>{time.format(item.created)}</time> · {item.language}</small>
               </span>
             </button>
+            <button className={css.trash} aria-label={`Delete from history: ${item.title}`} title="Delete from history"
+              disabled={busy || loading || !held} onClick={() => {
+                setTarget(item); setRemoveError(false); dialog.current?.showModal();
+              }}><Icon name="trash"/></button>
+            </div>
           </Fragment>;
         })}
         {loading ? <p>Loading history…</p> : historyError ? <p>Could not load history. <button onClick={() => setRefresh(n => n+1)}>Retry</button></p> :
@@ -214,7 +257,7 @@ function Page() {
     <div role="status" className={css.status}>{hold.kind === 'failed' || hold.kind === 'unavailable' ? 'Reader unavailable. Only the owner can use TL;DR.' : busy ? 'The Pi Roam agent is reading the article…' : status}</div>
     {result && <article>
       <div className={css.meta}>
-        <SourceMark source={result.source}/><strong>{new URL(result.source).hostname}</strong>
+        <SourceMark icons={icons} source={result.source}/><strong>{new URL(result.source).hostname}</strong>
         <time dateTime={new Date(result.created).toISOString()}>{date.format(result.created)}</time>
         <a href={result.source} target="_blank" rel="noreferrer">Open original</a>
       </div>
@@ -229,7 +272,21 @@ function Page() {
       </footer>
       <div role="status" className={css.feedback}>{copyStatus}</div>
     </article>}
-  </div></main></div></div>;
+  </div></main></div>
+    <dialog ref={dialog} className={css.confirm} aria-labelledby="delete-heading" aria-describedby="delete-target delete-detail"
+      onCancel={e => { if (removing) e.preventDefault(); }} onClose={() => setTarget(undefined)}>
+      <h2 id="delete-heading">Delete from history?</h2>
+      <p id="delete-target" className={css.target}>{target?.title}
+        {target && <small>{new URL(target.source).hostname} · {new Date(target.created).toLocaleString('en-GB')} · {target.language}</small>}
+      </p>
+      <p id="delete-detail">You cannot undo this. The archived Pi Roam session will remain.</p>
+      {removeError && <p role="alert">Could not delete the summary. Try again.</p>}
+      <div>
+        <button disabled={removing} onClick={() => dialog.current?.close()}>Cancel</button>
+        <button disabled={removing || !held} onClick={() => void remove()}>{removing ? 'Deleting…' : 'Delete'}</button>
+      </div>
+    </dialog>
+  </div>;
 }
 export default defineFacet((_host,self) => {
   self.contribute(Translations,messages.translations);

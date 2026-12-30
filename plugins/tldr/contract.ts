@@ -12,10 +12,12 @@ export type Saved = Static<typeof Saved>;
 export const historyPage = obj({items:arr(Saved), more:bool()});
 
 export const Reader = tldr.remote('summaries', {
-  version: 2, params: {}, hostAddress: () => Server(), admission: obj({}), state: {},
+  version: 3, params: {}, hostAddress: () => Server(), admission: obj({}), state: {},
   methods: {
     read: method(obj({model:ModelChoice, url:str({max:4096}), language:Language}),
       obj({result:nullable(Saved),error:str()})),
+    remove: method(obj({id:str({max:36})})),
+    favicon: method(obj({id:str({max:36})}),str()),
     history: method(obj({before:str({max:36})}),historyPage),
   },
 });

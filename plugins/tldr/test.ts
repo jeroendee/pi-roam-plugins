@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { article, allowed, extract, publicUrl } from './article.ts';
+import { article, allowed, extract, favicon, iconData, publicUrl } from './article.ts';
 import { parseSummary, prompt } from './summary.ts';
 
 test('Only public IPv4 over HTTPS', async () => {
@@ -28,4 +28,12 @@ test('Require a real summary and three takeaways', () => {
   assert.deepEqual(parseSummary(JSON.stringify(expected)),expected);
   assert.throws(() => parseSummary(JSON.stringify({...expected,summary:''})));
   assert.throws(() => parseSummary('only quotes'));
+});
+
+test('Icons accept ICO and PNG signatures and fall back for other responses or private addresses', async () => {
+  assert.match(iconData(Buffer.from('00000100','hex')), /^data:image\/x-icon;base64,/);
+  assert.match(iconData(Buffer.from('89504e470d0a1a0a','hex')), /^data:image\/png;base64,/);
+  assert.equal(iconData(Buffer.from('<svg></svg>')),'');
+  assert.equal(iconData(Buffer.from('<html>Not found</html>')),'');
+  assert.equal(await favicon('https://127.0.0.1/article'),'');
 });

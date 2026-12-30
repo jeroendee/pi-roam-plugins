@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT, defineFacet, sessionOf, uuidv7, withAbortSignal, withTicks, Workspace } from '@earendil-works/pi-roam/v1';
 import { admitOwner, makeWorkspace, ServerRuntime, Things } from '@earendil-works/pi-roam/v1/server';
 import { SessionControl, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
-import { article, Notice } from './article.ts';
+import { article, favicon, Notice } from './article.ts';
 import { Reader, Summarizer } from './contract.ts';
 import { parseSummary, prompt } from './summary.ts';
 
@@ -15,6 +15,11 @@ export default defineFacet(host => {
     const person = principal.person;
     const history = self.get(History,{});
     return {
+      remove: ({id},ctx) => history.remove({person,id},ctx),
+      async favicon({id},ctx) {
+        const source = await history.source({person,id},ctx);
+        return source ? favicon(source) : '';
+      },
       history: ({before},ctx) => history.page({person,before},ctx),
       async read({url,language,model},ctx) {
         const timeout = AbortSignal.timeout(120000);

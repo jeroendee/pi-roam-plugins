@@ -38,8 +38,13 @@
 .sidebar { overflow: auto; flex: none; width: clamp(242px,24%,300px); padding: 0 10px 24px; background: var(--rail); border-right: 1px solid var(--line); }
 .sidebar[hidden] { display: none; }
 .sidebar h2, .sidebar p { color: var(--dim); font-size: 12px; font-weight: 550; margin: 22px 12px 8px; }
-.sidebar .item { width: 100%; padding: 11px 12px; gap: 12px; }
-.sidebar .item[aria-current] { background: var(--active); box-shadow: inset 0 0 0 1px var(--line); }
+.historyRow { display: flex; align-items: center; border-radius: 8px; }
+.historyRow:hover { background: var(--hover); }
+.sidebar .item { flex: 1; min-width: 0; padding: 11px 4px 11px 10px; gap: 10px; }
+.sidebar .item:hover { background: none; }
+.sidebar .trash { flex: none; color: var(--dim); margin-right: 3px; padding: 10px; display: grid; }
+.sidebar .trash:hover { color: light-dark(#af2636,#ff9da7); background: #e447561a; }
+.historyRow:has([aria-current]) { background: var(--active); box-shadow: inset 0 0 0 1px var(--line); }
 .mark { flex: none; width: 23px; height: 23px; border-radius: 6px; display: grid; place-items: center; color: white; font: bold 13px system-ui; }
 .entry { min-width: 0; display: grid; gap: 3px; }
 .entry strong { font-weight: 550; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -81,3 +86,15 @@
   .page li { gap: 12px; font-size: 14px; }
   .row button { flex: auto; }
 }
+
+.confirm { margin: auto; width: min(390px,92vw); max-height: 90dvh; overflow: auto; padding: 22px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 70px #0003; }
+.confirm::backdrop { background: #09091266; }
+.confirm h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.confirm p { margin: 12px 0; color: var(--dim); }
+.confirm .target { color: var(--ink); font-weight: 550; }
+.confirm .target small { display: block; margin-top: 5px; font-weight: 400; color: var(--dim); }
+.confirm > div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.confirm button { cursor: pointer; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--rail); padding: 9px 16px; font: inherit; }
+.confirm button:hover { background: var(--hover); }
+.confirm button:last-child { background: #bc3040; color: white; }
+.confirm button:last-child:hover { background: #a42533; }

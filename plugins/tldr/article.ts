@@ -27,14 +27,14 @@ export function allowed(ip: string) {
     !(a === 203 && b === 0 && c === 113);
 }
 
-async function download(url: URL, signal: AbortSignal) {
+async function download(url: URL, signal: AbortSignal, icon = false) {
   const host = url.hostname;
   const ip = isIPv4(host) ? host : (await resolve4(host)).find(allowed);
   if (!ip || !allowed(ip)) throw new Notice('This address is not public over IPv4.');
-  return new Promise<{html: string} | {location: string}>((resolve,reject) => {
+  return new Promise<{bytes: Buffer} | {location: string}>((resolve,reject) => {
     const req = request(url, {
       agent: false, signal, family: 4, lookup: (_,__,callback) => callback(null,ip,4),
-      headers: { Accept: 'text/html', 'User-Agent': 'TLDR/0.1' },
+      headers: { Accept: icon ? 'image/x-icon,image/png,image/vnd.microsoft.icon' : 'text/html', 'User-Agent': 'TLDR/0.1' },
     }, res => {
       const status = res.statusCode;
       if (status && [301,302,303,307,308].includes(status) && res.headers.location) {
@@ -42,7 +42,7 @@ async function download(url: URL, signal: AbortSignal) {
         res.destroy();
         return;
       }
-      if (status !== 200 || !/^text\/html(?:;|$)/i.test(res.headers['content-type'] ?? '')) {
+      if (status !== 200 || !icon && !/^text\/html(?:;|$)/i.test(res.headers['content-type'] ?? '')) {
         reject(new Notice('No public HTML page found. Try another article.'));
         res.destroy();
         return;
@@ -52,10 +52,11 @@ async function download(url: URL, signal: AbortSignal) {
       res.on('error', reject);
       res.on('data', chunk => {
         size += chunk.length;
-        if (size > 2_000_000) res.destroy(new Notice('This page exceeds 2 MB.'));
+        if (icon && size > 128 * 1024) res.destroy(new Notice('Icon too large.'));
+        else if (size > 2_000_000) res.destroy(new Notice('This page exceeds 2 MB.'));
         else chunks.push(chunk);
       });
-      res.on('end', () => resolve({html: Buffer.concat(chunks).toString('utf8')}));
+      res.on('end', () => resolve({bytes: Buffer.concat(chunks)}));
     });
     req.on('error', reject);
     req.end();
@@ -81,8 +82,23 @@ export async function article(raw: string) {
   const signal = AbortSignal.timeout(12000);
   for (let hop = 0; hop <= 4; hop++) {
     const page = await download(url,signal);
-    if ('html' in page) return extract(page.html,url);
+    if ('bytes' in page) return extract(page.bytes.toString('utf8'),url);
     url = publicUrl(new URL(page.location,url).href);
   }
   throw new Notice('Too many redirects. Use the direct link.');
+}
+
+// Only serve raster icons. Never forward the article path, cookies or referrer to an icon service.
+export function iconData(bytes:Buffer) {
+  const type = bytes.subarray(0,8).toString('hex') === '89504e470d0a1a0a' ? 'png'
+    : bytes.subarray(0,4).toString('hex') === '00000100' ? 'x-icon' : null;
+  return type ? `data:image/${type};base64,${bytes.toString('base64')}` : '';
+}
+
+export async function favicon(source:string) {
+  try {
+    const url = new URL('/favicon.ico',publicUrl(source));
+    const response = await download(url,AbortSignal.timeout(4000),true);
+    return 'bytes' in response ? iconData(response.bytes) : '';
+  } catch { return ''; }
 }

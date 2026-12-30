@@ -14,7 +14,11 @@ Use the sidebar button next to **TL;DR** to hide or show history. On small scree
 
 ## History
 
-TL;DR saves each successful summary to your private history on the Pi Roam server. Select a title in the left sidebar to reopen it. On a small screen, select **Show history** first. Reading a saved summary does not contact the website or the model provider.
+TL;DR saves each successful summary to your private history on the Pi Roam server. Select a title in the left sidebar to reopen it. On a small screen, select **Show history** first. Reopening a summary does not call the model provider.
+
+When you open a summary, Pi Roam can request `/favicon.ico` from the source site. It sends no article path, cookies or referrer. TL;DR reuses the icon for that site in the sidebar while the app stays open. It shows a letter if the site has no supported PNG or ICO file.
+
+To remove one entry, select its trash icon. Check the title and time. Choose **Delete** to confirm. Choose **Cancel** to keep the entry. This deletes only the selected entry from your history. The archived Pi Roam session remains.
 
 Select **New summary** (+) to start with an empty form. Select **Use this URL again** to reuse the link. A new request creates a separate entry. Use **Load older summaries** to see earlier entries.
 

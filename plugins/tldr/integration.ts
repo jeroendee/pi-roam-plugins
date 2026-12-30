@@ -47,5 +47,24 @@ test('Selected Pi Roam provider returns a summary for a public article', async (
       assert.equal(last.more,false);
       assert.deepEqual((await history.page({person:user.person,before:''},ctx)).items,[saved]);
     },context);
+    const saved = page.items[0];
+    const key = {id:saved.id};
+    await t.host.root(async ctx => {
+      const history = await ctx.get(History,{});
+      await history.save({person:other.person,result:saved},ctx);
+      await history.save({person:user.person,result:{...saved,id:'same-url'}},ctx);
+      assert.equal(await history.source({...key,person:user.person},ctx),saved.source);
+    },context);
+    await client.root(async ctx => {
+      const reader = await ctx.get(Reader,{});
+      await reader.remove(key,ctx);
+      await reader.remove(key,ctx);
+      assert.equal(await reader.favicon(key,ctx),'');
+      assert.deepEqual((await reader.history({before:''},ctx)).items.map(item => item.id),['same-url']);
+    },context);
+    await t.host.root(async ctx => {
+      const history = await ctx.get(History,{});
+      assert.equal(await history.source({...key,person:other.person},ctx),saved.source);
+    },context);
   } finally { await t.close(context); }
 });

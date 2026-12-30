@@ -13,8 +13,10 @@ const Entries = tldr.table('history', {
 });
 
 export const History = tldr.local('history-store', {
-  version: 1, params: {},
+  version: 2, params: {},
   members: {
+    remove: method(obj({ person:PersonId, id:str() })),
+    source: method(obj({ person:PersonId, id:str() }),str()),
     save: method(obj({ person:PersonId, result:Saved })),
     page: method(obj({ person:PersonId, before:str() }),historyPage),
   },
@@ -24,6 +26,11 @@ export function serveHistory(host:FacetHost<PiRoamPrincipal>) {
   host.serve(History, (_,self) => {
     const entries = self.table(Entries);
     return {
+      remove: (key,ctx) => self.tx(async tx => {
+        tx.delete(entries,key);
+        return null;
+      },ctx),
+      source: (key,ctx) => self.tx(async tx => (await tx.get(entries,key))?.result.source ?? '',ctx),
       save: ({person,result},ctx) => self.tx(async tx => {
         tx.put(entries,{person,id:result.id,result});
         return null;
