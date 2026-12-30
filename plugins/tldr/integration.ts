@@ -55,9 +55,11 @@ test('Selected Pi Roam provider returns a summary for a public article', async (
       await history.save({person:other.person,result:saved},ctx);
       await history.save({person:user.person,result:{...saved,id:'same-url'}},ctx);
       assert.equal(await history.source({...key,person:user.person},ctx),saved.source);
+      await history.remember({person:user.person,...key,origin:new URL(saved.source).origin,data:'local icon'},ctx);
     },context);
     await client.root(async ctx => {
       const reader = await ctx.get(Reader,{});
+      assert.equal(await reader.favicon({id:'same-url'},ctx),'local icon');
       await reader.remove(key,ctx);
       await reader.remove(key,ctx);
       assert.equal(await reader.favicon(key,ctx),'');

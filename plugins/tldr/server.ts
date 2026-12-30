@@ -9,6 +9,7 @@ import { History, serveHistory } from './history.ts';
 
 export default defineFacet(host => {
   serveHistory(host);
+  const pending = new Map<string,Promise<string>>();
   host.serve(Reader, (_,principal,_admitted,self) => {
     const runtime = self.registry(ServerRuntime);
     if (principal.kind !== 'person') throw new Notice('Only the owner can use TL;DR.');
@@ -18,7 +19,19 @@ export default defineFacet(host => {
       remove: ({id},ctx) => history.remove({person,id},ctx),
       async favicon({id},ctx) {
         const source = await history.source({person,id},ctx);
-        return source ? favicon(source) : '';
+        if (!source) return '';
+        const origin = new URL(source).origin;
+        const cached = await history.icon({person,origin},ctx);
+        if (cached.data || Date.now()-cached.checked < 86_400_000) return cached.data;
+        const key = JSON.stringify([person,origin]);
+        let request = pending.get(key);
+        if (!request) {
+          request = favicon(origin).finally(() => pending.delete(key));
+          pending.set(key,request);
+        }
+        const data = await request;
+        await history.remember({person,id,origin,data},ctx);
+        return data;
       },
       history: ({before},ctx) => history.page({person,before},ctx),
       async read({url,language:choice,model},ctx) {

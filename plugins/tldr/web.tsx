@@ -75,22 +75,28 @@ function Page() {
   const [icons,setIcons] = useState(new Map<string,string>());
   const fetchIcon = held?.plain.favicon;
   const {overlap:loadIcon} = useAction(held);
-  useEffect(() => {
-    // Do not contact every site when opening history. Reuse an icon after opening one summary.
-    if (!result || !fetchIcon) return;
-    const origin = new URL(result.source).origin;
-    if (icons.has(origin)) return;
-    let current = true;
-    void loadIcon(ctx => fetchIcon({id:result.id},ctx)).then(answer => {
-      if (current && answer.kind === 'done') setIcons(previous => new Map(previous).set(origin,answer.value));
-    });
-    return () => {current = false;};
-  },[result,fetchIcon,icons,loadIcon]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [target,setTarget] = useState<Saved>();
   const [removing,setRemoving] = useState(false);
   const [removeError,setRemoveError] = useState(false);
   const [items,setItems] = useState<Saved[]>([]);
+  // Resolve each site once, including summaries saved before the persistent cache existed.
+  const fetching = useRef(new Set<string>());
+  useEffect(() => {
+    if (!fetchIcon) return;
+    for (const item of items) {
+      if (fetching.current.size >= 3) break;
+      const origin = new URL(item.source).origin;
+      if (icons.has(origin) || fetching.current.has(origin)) continue;
+      fetching.current.add(origin);
+      void loadIcon(ctx => fetchIcon({id:item.id},ctx)).then(
+        answer => answer.kind === 'done' ? answer.value : '', () => '',
+      ).then(data => {
+        fetching.current.delete(origin);
+        setIcons(previous => new Map(previous).set(origin,data));
+      });
+    }
+  },[items,fetchIcon,icons,loadIcon]);
   const [more,setMore] = useState(false);
   const [loading,setLoading] = useState(false);
   const [historyError,setHistoryError] = useState(false);
@@ -157,6 +163,10 @@ function Page() {
       const answer = await run(ctx => held.plain.remove({id:target.id},ctx));
       if (answer.kind !== 'done') {setRemoveError(true); return;}
       setItems(previous => previous.filter(item => item.id !== target.id));
+      const origin = new URL(target.source).origin;
+      if (!items.some(item => item.id !== target.id && new URL(item.source).origin === origin)) {
+        setIcons(previous => {const next = new Map(previous); next.delete(origin); return next;});
+      }
       if (result?.id === target.id) show();
       if (more && items.length === 1) setBefore(target.id);
       dialog.current?.close();
