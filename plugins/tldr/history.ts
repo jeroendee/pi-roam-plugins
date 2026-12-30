@@ -1,19 +1,28 @@
 import {
-  and, eq, type FacetHost, json, lt, method, obj, PersonId,
+  and, arr, eq, evolveTable, type FacetHost, int, json, lt, method, obj, oneOf, PersonId,
   type PiRoamPrincipal, query, str,
 } from '@earendil-works/pi-roam/v1';
 import { Saved, historyPage } from './contract.ts';
 import { tldr } from './plugin.ts';
 
 // UUIDv7 sorts by creation time. Separate requests for the same URL keep separate results.
-const Entries = tldr.table('history', {
+export const SavedV1 = obj({
+  id:str(), created:int(), language:oneOf('English','Dutch'), model:str(),
+  title:str(), source:str(), summary:str(), points:arr(str()),
+});
+export const EntriesV1 = tldr.table('history', {
   version: 1,
-  columns: { person: PersonId, id: str(), result: json(Saved,{version:1}) },
+  columns: { person: PersonId, id: str(), result: json(SavedV1,{version:1}) },
   key: ['person','id'],
 });
 
+// Only the allowed language values changed. Chord validates each old result against Saved on read.
+const Entries = evolveTable(EntriesV1, t =>
+  t.json('result',json(Saved,{version:2,migrate: old => old as Saved})),
+);
+
 export const History = tldr.local('history-store', {
-  version: 2, params: {},
+  version: 3, params: {},
   members: {
     remove: method(obj({ person:PersonId, id:str() })),
     source: method(obj({ person:PersonId, id:str() }),str()),

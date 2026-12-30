@@ -3,7 +3,7 @@ import { defineFacet, oneOf, Translations, PI_WORKSPACE } from '@earendil-works/
 import { appView, plugin, usePageSlot, useWorkspace, homePath, ShapesIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { app, Reader, type Saved } from './contract.ts';
+import { app, Reader, type LanguageChoice, type Saved } from './contract.ts';
 import css from './reader.module.css';
 
 import { ModelChoiceOrNull } from '@earendil-works/pi-roam/v1/sessions';
@@ -66,7 +66,7 @@ function Page() {
   const models = offered.kind === 'ready' ? offered.rows : undefined;
   const [model,setModel] = usePageSlot(choice);
   const valid = model && models?.some(row => row.provider === model.provider && row.models.some(m => m.model === model.model));
-  const [language,setLanguage] = useState<'English'|'Dutch'>('English');
+  const [language,setLanguage] = useState<LanguageChoice>('Auto');
   const [busy,setBusy] = useState(false);
   const [result,setResult] = useState<Saved>();
   const [icons,setIcons] = useState(new Map<string,string>());
@@ -141,6 +141,7 @@ function Page() {
     if (drawer) closeDrawer();
     setStatus('');
     setCopyStatus('');
+    if (!item) setLanguage('Auto');
     setResult(item);
     setUrl(item?.source ?? '');
     content.current?.scrollTo(0,0);
@@ -244,8 +245,8 @@ function Page() {
             onChange={busy ? undefined : next => {clear(); setModel(next);}} />
         </div>
         <label>Summary language
-          <select value={language} onChange={e => {clear();setLanguage(e.target.value === 'Dutch' ? 'Dutch' : 'English');}}>
-            <option>English</option><option>Dutch</option>
+          <select value={language} onChange={e => {clear();setLanguage(e.target.value as LanguageChoice);}}>
+            <option value="Auto">Auto (article language)</option><option>English</option><option>Dutch</option>
           </select>
         </label>
       </fieldset>
@@ -268,7 +269,7 @@ function Page() {
       <footer className={css.meta}>
         <span className={css.model}><Icon name="layers"/>{result.model} · {result.language}</span>
         <button className={css.link} onClick={() => void copy(result)}>Copy with source</button>
-        <button className={css.link} onClick={() => {setLanguage(result.language);clear();content.current?.scrollTo(0,0);}}>Use this URL again</button>
+        <button className={css.link} onClick={() => {setLanguage('Auto');clear();content.current?.scrollTo(0,0);}}>Use this URL again</button>
       </footer>
       <div role="status" className={css.feedback}>{copyStatus}</div>
     </article>}

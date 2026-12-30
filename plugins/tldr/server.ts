@@ -3,7 +3,7 @@ import { admitOwner, makeWorkspace, ServerRuntime, Things } from '@earendil-work
 import { SessionControl, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { article, favicon, Notice } from './article.ts';
 import { Reader, Summarizer } from './contract.ts';
-import { parseSummary, prompt } from './summary.ts';
+import { parseSummary, prompt, summaryLanguage } from './summary.ts';
 
 import { History, serveHistory } from './history.ts';
 
@@ -21,12 +21,13 @@ export default defineFacet(host => {
         return source ? favicon(source) : '';
       },
       history: ({before},ctx) => history.page({person,before},ctx),
-      async read({url,language,model},ctx) {
+      async read({url,language:choice,model},ctx) {
         const timeout = AbortSignal.timeout(120000);
         let failure = 'Could not load the article. Check the URL and try again.';
         try {
           const {title,source,text} = await article(url);
           if (text.length > 60000) throw new Notice('This article exceeds 60,000 characters. Try a shorter article.');
+          const language = summaryLanguage(text,choice);
           failure = 'Check the selected model. Sign in to its provider if necessary.';
           const server = runtime.value.host;
           // Apply the picker choice to this private session only.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { article, allowed, extract, favicon, iconData, publicUrl } from './article.ts';
-import { parseSummary, prompt } from './summary.ts';
+import { parseSummary, prompt, summaryLanguage } from './summary.ts';
 
 test('Only public IPv4 over HTTPS', async () => {
   for (const raw of ['http://example.org','https://[::1]','https://a:b@example.org','https://example.org:8080']) {
@@ -20,6 +20,7 @@ test('Extract article paragraphs', async () => {
   const {text,title} = await extract(`<html><head><title>Kunst</title></head><body><article><p>${a} ${a}</p><p>${b}</p></article></body></html>`,new URL('https://example.org'));
   assert.equal(title,'Kunst');
   assert.ok(text.includes(a) && text.includes(b));
+  assert.equal(summaryLanguage(text,'Auto'),'Dutch');
 });
 
 test('Require a real summary and three takeaways', () => {
@@ -36,4 +37,15 @@ test('Icons accept ICO and PNG signatures and fall back for other responses or p
   assert.equal(iconData(Buffer.from('<svg></svg>')),'');
   assert.equal(iconData(Buffer.from('<html>Not found</html>')),'');
   assert.equal(await favicon('https://127.0.0.1/article'),'');
+});
+
+test('Auto uses the article language, falls back to English and respects overrides', () => {
+  const french = 'Le musée ouvre samedi les portes de sa nouvelle aile. La nouvelle aile du musée accueille une centaine de visiteurs. ';
+  const german = 'Der Sommer ist die schönste Zeit des Jahres. Viele Menschen fahren mit ihrer Familie in den Urlaub, um sich zu erholen. ';
+  assert.equal(summaryLanguage(french,'Auto'),'French');
+  assert.equal(summaryLanguage(german,'Auto'),'German');
+  assert.equal(summaryLanguage(french.repeat(10)+german.repeat(5),'Auto'),'French');
+  assert.equal(summaryLanguage('2026 1234 5678 '.repeat(20),'Auto'),'English');
+  assert.equal(summaryLanguage(french,'Dutch'),'Dutch');
+  assert.equal(summaryLanguage(german,'English'),'English');
 });

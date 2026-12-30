@@ -1,8 +1,10 @@
 # TL;DR
 
-Open **TL;DR** on Home as the Pi Roam owner. Paste a public HTTPS article URL. Choose a model from a configured provider. Select a thinking level if the model offers one. Choose the summary language. Click **Summarize**.
+Open **TL;DR** on Home as the Pi Roam owner. Paste a public HTTPS article URL. Choose a model from a configured provider. Select a thinking level if the model offers one. Keep **Auto** or select **English** or **Dutch**. Click **Summarize**.
 
 Try https://www.python.org/doc/essays/blurb/.
+
+**Auto** detects the article language locally with TinyLD. If detection fails or the result is uncertain, TL;DR requests English. History shows the requested language. Each new summary starts in Auto mode.
 
 The app remembers your model choice on this device. It does not change your session defaults. If a model disappears, select another one. Add providers in Global to make them available to new sessions there.
 
@@ -29,6 +31,10 @@ History starts with version 0.3.0. It does not import old sessions. Each entry r
 Pi Roam sends the article text to the selected provider. Your plan or provider may charge for this request. The app does not need a separate API key. Each request uses a new private Pi Roam session. The agent cannot use tools. Pi Roam archives the session after the request. The archive retains the article text and response.
 
 The reader supports public IPv4 addresses, HTTPS on port 443 and static UTF-8 HTML up to 2 MB. The article limit is 60,000 characters. Smaller models may have a shorter context window. Check the original article if accuracy matters.
+
+## Upgrade from history version 1
+
+Review the storage change before you apply this update. The new history format accepts language names beyond English and Dutch. It preserves existing entries. Older versions cannot open the upgraded store. For rollback, stop Pi Roam and copy its data directory before upgrading.
 
 ## Install
 
@@ -60,6 +66,7 @@ Run these commands in `plugins/tldr` in a development checkout:
 ```sh
 npm ci --ignore-scripts
 npm test
+node --import @earendil-works/pi-roam/v1/testing/register --test migration.test.ts
 npx tsc -p .
 npx pi-roam plugin check .
 ```

@@ -3,18 +3,19 @@ import { arr, bool, int, nullable, type Static, method, obj, oneOf, Server, Sess
 import { tldr } from './plugin.ts';
 
 export const app = tldr.app('app');
-const Language = oneOf('English','Dutch');
+const LanguageChoice = oneOf('Auto','Dutch','English');
+export type LanguageChoice = Static<typeof LanguageChoice>;
 export const Saved = obj({
-  id:str(), created:int(), language:Language, model:str(),
+  id:str(), created:int(), language:str(), model:str(),
   title:str(), source:str(), summary:str(), points:arr(str()),
 });
 export type Saved = Static<typeof Saved>;
 export const historyPage = obj({items:arr(Saved), more:bool()});
 
 export const Reader = tldr.remote('summaries', {
-  version: 3, params: {}, hostAddress: () => Server(), admission: obj({}), state: {},
+  version: 4, params: {}, hostAddress: () => Server(), admission: obj({}), state: {},
   methods: {
-    read: method(obj({model:ModelChoice, url:str({max:4096}), language:Language}),
+    read: method(obj({model:ModelChoice, url:str({max:4096}), language:LanguageChoice}),
       obj({result:nullable(Saved),error:str()})),
     remove: method(obj({id:str({max:36})})),
     favicon: method(obj({id:str({max:36})}),str()),

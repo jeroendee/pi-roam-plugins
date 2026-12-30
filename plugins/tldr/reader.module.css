@@ -56,6 +56,7 @@
 .meta a, .shell .link { color: var(--accent); font-size: 13px; }
 .meta a { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
 .page h1 { font: normal clamp(32px,7cqi,52px)/1.1 Georgia, 'Noto Serif', serif; letter-spacing: -.05em; text-wrap: balance; margin: 21px 0 18px; }
+.page article h1 { font-size: clamp(28px,6cqi,44px); }
 .page article p { margin: 0; font-size: clamp(16px,3cqi,18px); line-height: 1.73; color: color-mix(in srgb,var(--ink) 82%,var(--dim)); }
 .page h2 { font-size: 15px; font-weight: 600; margin: 34px 0 10px; border-top: 1px solid var(--line); padding-top: 24px; }
 .page ol { padding: 0; margin: 0; list-style: none; counter-reset: point; }

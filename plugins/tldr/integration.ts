@@ -18,9 +18,10 @@ test('Selected Pi Roam provider returns a summary for a public article', async (
     const model = {provider,model:ids.model('faux-1'),thinking:'off'} as const;
     const client = await t.client(user,context);
     const result = await client.root(async ctx => (await ctx.get(Reader,{})).read({
-      model,language:'English',url:'https://www.python.org/doc/essays/blurb/',
+      model,language:'Auto',url:'https://www.python.org/doc/essays/blurb/',
     },ctx),context);
     assert.equal(result.error,'');
+    assert.equal(result.result?.language,'English');
     assert.equal(result.result?.summary,expected.summary);
     assert.deepEqual(result.result?.points,expected.points);
     const page = await client.root(async ctx => {
