@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { allowed, article, Notice, post, source, transcript, videoId } from './sources.ts';
+
+test('reject nonpublic IPs, credentials and nonstandard URLs before connecting', async () => {
+  for (const ip of ['0.0.0.0','127.0.0.1','10.1.1.1','192.168.1.1','172.31.1.1','169.254.169.254',
+    '100.64.0.1','224.0.0.1','192.0.2.1','198.51.100.1','203.0.113.1','::1']) {
+    assert.equal(allowed(ip),false,ip);
+  }
+  assert.equal(allowed('93.184.216.34'),true);
+  for (const raw of ['http://example.org','https://[::1]','https://a:b@example.org',
+    'https://example.org:8080','https://0x7f000001/','https://169.254.169.254/',
+    'https://youtube.com@127.0.0.1/','https://example.org/'+ 'x'.repeat(4096)]) {
+    await assert.rejects(source(raw),Notice);
+  }
+});
+
+test('extract static article content without running embedded code or summarizing an empty page', () => {
+  const url = new URL('https://example.org/news');
+  const body = 'Het museum opent zaterdag de deuren van de nieuwe vleugel. '.repeat(5);
+  const html = `<html><head><title>Kunst</title></head><body><article><p>${body}</p>
+    <script>throw new Error('not article text')</script></article></body></html>`;
+  assert.deepEqual(article(html,url),{title:'Kunst',text:body.trim()});
+  assert.throws(() => article('<html><body>Sign in</body></html>',url),Notice);
+});
+
+test('only the fixed video ID reaches the YouTube extractor', () => {
+  const id = 'aBC_-123456';
+  for (const raw of [`youtu.be/${id}?list=123`,`www.youtube.com/watch?v=${id}&list=123`,
+    `youtube.com/shorts/${id}`,`youtube-nocookie.com/embed/${id}`,`m.youtube.com/live/${id}`]) {
+    assert.equal(videoId(new URL(`https://${raw}`)),id);
+  }
+  assert.equal(videoId(new URL(`https://youtube.com.example.org/watch?v=${id}`)),null);
+  for (const path of ['playlist?list=999','watch?v=abcdefg',`watch?v=${id}%26other=1`,'shorts/a/b']) {
+    assert.throws(() => videoId(new URL('https://youtube.com/'+path)),Notice);
+  }
+});
+
+test('use timed JSON caption segments and skip metadata', () => {
+  const data = {events:[{id:2},{segs:[{utf8:'De'},{utf8:' zon'}]},{segs:[{utf8:'\nkomt op.'}]}]};
+  assert.equal(transcript(JSON.stringify(data)),'De zon komt op.');
+  assert.equal(transcript('{"events":[]}'),'');
+});
+
+test('read only the requested X post text, not its author footer or script', async () => {
+  const embed = (body:string) => JSON.stringify({author_name:'Ada',url:'https://x.com/ada/status/20',
+    html:`<blockquote class="twitter-tweet"><p>${body}</p>Footer</blockquote><script>noise</script>`});
+  assert.deepEqual(post(embed('Hallo &amp; welkom<br>Lezers!'),'20'),
+    {title:'X post by Ada',text:'Hallo & welkom\nLezers!'});
+  assert.throws(() => post(embed('Unrelated'),'21'),Notice);
+  assert.throws(() => post(embed('https://t.co/example'),'20'),Notice);
+  await assert.rejects(source('https://x.com/ada/status/20/other'),Notice);
+});

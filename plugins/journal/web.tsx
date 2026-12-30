@@ -2,6 +2,7 @@ import { defineFacet, Translations } from '@earendil-works/pi-roam/v1';
 import { appView, homePath, ShapesIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Summaries } from './summaries.tsx';
 import { journal } from './plugin.ts';
 import { app, Journal, type Entry, type Result } from './contract.ts';
 import css from './journal.module.css';
@@ -44,6 +45,9 @@ function Page() {
     const timer = window.setInterval(() => setNow(new Date()),10000);
     return () => window.clearInterval(timer);
   },[]);
+  function change(text:string) {
+    setText(text); setPending(undefined); setError(''); setSaved('');
+  }
   async function submit() {
     if (!held || busy || !text.trim()) return;
     const date = new Date();
@@ -73,13 +77,14 @@ function Page() {
       </svg>Journal</h1>
       <time dateTime={day}>{new Date(`${day}T12:00`).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</time></header>
       <textarea ref={input} autoFocus aria-label="Journal entry" placeholder="What’s on your mind?" value={text} readOnly={busy}
-        onChange={event => {setText(event.target.value); setPending(undefined); setError(''); setSaved('');}}
+        onChange={event => change(event.target.value)}
         onKeyDown={event => {
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
             event.preventDefault();
             if (!event.repeat) void submit();
           }
         }}/>
+      {/https?:\/\//i.test(text) && <Summaries text={text} saving={busy} change={change}/>}
       <footer><span>Markdown supported</span><kbd>Ctrl + Enter</kbd>
         <button disabled={!held || busy || !text.trim()} onClick={() => void submit()}>{busy?'Saving…':error?'Retry':'Save'}</button>
       </footer>

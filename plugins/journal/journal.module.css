@@ -18,13 +18,13 @@
   background:#fcfdfc; border:1px solid #bdceca;
 }
 .paper textarea::placeholder {color:#647674}
-.paper textarea:focus,.paper button:focus-visible {outline:2px solid #14776c;outline-offset:2px}
+.paper textarea:focus,.paper footer button:focus-visible {outline:2px solid #14776c;outline-offset:2px}
 .paper footer {margin-top:22px}
 .paper footer span {margin-right:auto}
 .paper kbd {font:inherit;font-size:13px}
-.paper button {font:inherit;font-size:16px;font-weight:600;min-width:108px;padding:12px 18px;border:0;border-radius:10px;background:#09695e;color:white;cursor:pointer}
-.paper button:disabled {background:#dce7e4;color:#516562;cursor:default}
-.paper button:enabled:hover {background:#07564d}
+.paper footer button {font:inherit;font-size:16px;font-weight:600;min-width:108px;padding:12px 18px;border:0;border-radius:10px;background:#09695e;color:white;cursor:pointer}
+.paper footer button:disabled {background:#dce7e4;color:#516562;cursor:default}
+.paper footer button:enabled:hover {background:#07564d}
 .status {font-size:14px;font-weight:550;color:#09695e;line-height:1.5}
 .status:not(:empty) {margin-top:14px}
 .status[data-error=true] {color:#a03928}
@@ -32,5 +32,19 @@
   .screen {padding-top:16px}
   .paper kbd {display:none}
   .paper footer span {font-size:13px}
-  .paper button {min-width:86px}
+  .paper footer button {min-width:86px}
+}
+.tools {margin-top:20px; border-bottom:1px solid #dfe6e3; padding-bottom:16px; font-size:14px; color:#415b58}
+.actions {display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px}
+.picker {min-width:0; max-width:100%; margin-right:auto; color-scheme:light}
+.tools select {display:block; max-width:100%; margin-bottom:12px; font:inherit; padding:6px; border-radius:6px; background:white; color:inherit}
+.tools .generate,.tools .undo {cursor:pointer; font:inherit; font-weight:600; padding:10px 14px; border-radius:9px; color:#07594f; background:#e2f2eb; border:1px solid transparent}
+.tools .undo {background:transparent}
+.tools .generate:hover:enabled,.tools .undo:hover:enabled {background:#d2eae3}
+.tools .generate:disabled,.tools .undo:disabled {background:#f1f5f4; color:#637672; cursor:default}
+.tools [role=status] {font-size:13px; line-height:1.55}
+.tools [data-error=true] {color:#a03928}
+@media (max-width:560px) {
+  .picker {flex-basis:100%}
+  .tools .generate {margin-left:auto}
 }

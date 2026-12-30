@@ -6,7 +6,7 @@ Persoonlijke Pi Roam-plugins. Elke map onder `plugins/` is een zelfstandige loka
 | --- | --- | --- |
 | [Cybertron](plugins/cybertron/) | Bekijk het CPU-, geheugen- en schijfgebruik van de server op één scherm. | Pi Roam 1.12, `pi.home`, Linux en toegang als eigenaar |
 | [Eigen avatar](plugins/avatar/) | Toon je eigen foto in plaats van je initiaal op Home, in je profiel en bij je account. | Pi Roam 1.12, `pi.chrome` |
-| [Journal](plugins/journal/) | Voeg tekst en links toe aan de dagnotitie in SilverBullet zonder technische markeringen. | Pi Roam 1.12, `pi.home`, eigenaarstoegang en een SilverBullet-API-token |
+| [Journal](plugins/journal/) | Bewaar notities in SilverBullet. Bekijk en bewerk eerst een korte Nederlandse samenvatting van een artikel, YouTube-video of X-post. | Pi Roam 1.12, `pi.home`, eigenaarstoegang en een SilverBullet-API-token. Voor samenvattingen: een modelprovider en voor YouTube ook `yt-dlp`. |
 | [Tailscale Machines](plugins/tailscale/) | Ontdek Tailscale SSH-machines, test de verbinding en voeg ze toe als SSH-host. | Pi Roam 1.12, `pi.ssh`, Tailscale CLI, OpenSSH |
 | [TL;DR](plugins/tldr/) | Vat openbare HTTPS-artikelen samen in de taal van het artikel. Bij twijfel gebruikt TL;DR Engels. Kies het model en de taal onder de URL. Klap de geschiedenis in om rustig te lezen. Kies System, Light of Dark. TL;DR bewaart het sitepictogram bij je geschiedenis. Verwijder afzonderlijke samenvattingen uit je geschiedenis. | Pi Roam 1.12, `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, een ingesteld AI-model en toegang als eigenaar |
 
@@ -37,6 +37,8 @@ Geen `pi-roam` in je PATH? Kies op de Plugins-pagina **Add plugin** en geef het 
 cd ~/pi-roam-plugins
 git pull --ff-only
 ```
+
+Gebruik je Journal? Installeer de [afhankelijkheden](plugins/journal/README.md#setup) opnieuw voordat je de wijziging toepast.
 
 Gebruik je TL;DR? Voer dan eerst de [stappen voor `cd` en `npm ci`](plugins/tldr/README.md#install) uit.
 Voer daarna `pi-roam apply` uit of kies **Apply** in Pi Roam.
