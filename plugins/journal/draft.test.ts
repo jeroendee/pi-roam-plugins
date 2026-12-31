@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { links, preview, replace } from './draft.ts';
-import { parseSummary, prompt } from './summary.ts';
+import { parseSummary as parse, prompt } from './summary.ts';
 
 test('only the selected link changes; a Markdown label, notes and the other link survive undo', () => {
   const text = 'My thoughts\n\n[Read](https://example.org/a)\n\nAlso: https://example.net/video.';
@@ -73,4 +73,35 @@ test('prefer a summary; describe a collection only with a matching quote', () =>
   assert.equal(parseSummary('{}',page),'');
   assert.equal(parseSummary(JSON.stringify({...fallback,description:'Een. Twee. Drie. Vier.'}),page),'');
   assert.match(prompt(page),/geen samenvatting/);
+});
+
+function parseSummary(...args:Parameters<typeof parse>) { return parse(...args).summary; }
+
+test('recover single structured replies without accepting ambiguous or unsupported text', () => {
+  const page = {title:'Page',text:'Public article'};
+  const data = {summary:['Een zin.', 'Nog een zin.']};
+  for (const raw of [data,[data],{result:data},{data},JSON.stringify(data)]) {
+    assert.deepEqual(parse(JSON.stringify(raw),page),{summary:'Een zin. Nog een zin.',reason:null});
+  }
+  const json = JSON.stringify(data);
+  assert.equal(parse('Here is JSON:\n```json\n'+json+'\n```',page).reason,null);
+  for (const raw of ['Sorry.',json+json,JSON.stringify([data,data]),'{"result":7}','null', '```json\n'+json+'\n```\n```'+json+'```']) {
+    assert.equal(parse(raw,page).reason,'format');
+  }
+  assert.equal(parse('{}',page).reason,'insufficient');
+  assert.equal(parse('  ',page).reason,'empty');
+  assert.equal(parse(JSON.stringify({summary:'Een. Twee. Drie. Vier.'}),page).reason,'length');
+  assert.equal(parse(json,{...page,text:''}).reason,'missingText');
+  assert.equal(parse(JSON.stringify({description:'Bron.',evidence:'Public   article'}),page).reason,null);
+  assert.equal(parse(JSON.stringify({description:'Bron.',evidence:'An unrelated site'}),page).reason,'evidence');
+});
+
+test('reject competing answer envelopes and repeated JSON keys', () => {
+  const page = {title:'Page',text:'Public article'};
+  for (const raw of ['{"summary":"One.","result":{"summary":"Two."}}',
+    '{"summary":"One.","summary":"Two."}',String.raw`{"summary":"One.","summ\u0061ry":"Two."}`,
+    '{"data":{"summary":"One.","summary":"Two."}}']) {
+    assert.equal(parse(raw,page).reason,'format');
+  }
+  assert.equal(parse(JSON.stringify({summary:'Dit is een "test": goed.'}),page).reason,null);
 });

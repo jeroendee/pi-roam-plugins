@@ -42,6 +42,7 @@ export function Summaries({text,saving,change}:Props) {
   const original = active?.original ?? selected;
   async function summarize() {
     if (!held || !model || !valid || busy || saving) return;
+    const fail = (message:string) => setError(active ? `Your previous preview is unchanged. ${message}` : message);
     const turn = ++generation.current;
     setBusy(true);
     setError('');
@@ -50,7 +51,7 @@ export function Summaries({text,saving,change}:Props) {
       if (turn !== generation.current) return;
       if (answer.kind !== 'done') throw new Error();
       const {title,summary,error} = answer.value;
-      if (error) {setError(error);return;}
+      if (error) {fail(error);return;}
       const base = replace(text,range,active?.replaced ?? original.raw);
       const block = preview(base,{...original,start:range.start},title,summary);
       // Keep other links independently reversible. A manual change to the
@@ -58,7 +59,7 @@ export function Summaries({text,saving,change}:Props) {
       setBlocks([block,...blocks.filter(b => b !== active && text.includes(b.inserted))]);
       change(replace(base,{...block.original,raw:block.replaced},block.inserted));
     } catch {
-      if (turn === generation.current) setError('Could not generate a summary. Try again.');
+      if (turn === generation.current) fail('Could not generate a summary. Try again.');
     } finally {
       if (turn === generation.current) setBusy(false);
     }

@@ -14,6 +14,10 @@ For a collection, dashboard or tool, the model can describe the purpose of the s
 
 If the source does not provide enough information, Journal keeps the link. You can still save it. A network or model failure does not trigger a second request.
 
+If **Regenerate** fails, Journal keeps the previous preview. The message explains the problem. Journal can read a single JSON answer in a code block, a string, a one-item array or a `result` or `data` field. It can also join up to three sentences from a list. These checks do not make a second model request. Journal rejects plain prose and multiple answers.
+
+For failed previews, Journal logs a reason code, not the URL, draft or response. This does not change the private session archive.
+
 Editing or saving during generation discards the incoming result. The model request may still incur costs. If a source fails, the draft stays intact.
 
 Use public links without sensitive parameters. Journal sends the selected URL to the Pi Roam server, not the surrounding notes. The model receives public source text and context such as headings and page descriptions. A private, tool-free Pi Roam session retains the prompt and answer in the archive. Journal does not add a TL;DR history entry.

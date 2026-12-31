@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT, defineFacet, sessionOf, withAbortSignal, withTicks,
 import { admitOwner, makeWorkspace, ServerRuntime, Things } from '@earendil-works/pi-roam/v1/server';
 import { SessionControl, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { source, Notice } from './sources.ts';
-import { prompt, parseSummary } from './summary.ts';
+import { prompt, parseSummary, problems } from './summary.ts';
 import { Journal, Preview, Summarizer, type Entry, type Result } from './contract.ts';
 import { save } from './capture.ts';
 
@@ -30,10 +30,10 @@ export default defineFacet(host => {
     return {
       async summarize({url,model},ctx) {
         const timeout = AbortSignal.timeout(120000);
-        let failure = 'Could not read the public source. Check the URL and try again.';
+        let stage: 'source' | 'provider' = 'source';
         try {
           const material = await source(url);
-          failure = 'Check the selected model and sign in to its provider if necessary.';
+          stage = 'provider';
           const server = runtime.value.host;
           // Apply the picker choice to this private session only.
           const {workspace,parent} = await server.root(async root => {
@@ -50,24 +50,29 @@ export default defineFacet(host => {
             const answer = await server.root(async root => {
               const worker = await root.get(Summarizer,{session});
               const status = await worker.run({model,prompt:prompt(material)},root);
-              if (status !== 'done') return '';
+              if (status !== 'done') throw new Notice(problems.provider);
               const control = await root.get(SessionControl,{session});
               const result = await control.answer({entries:10},root);
               return result.answers.at(-1)?.text ?? '';
             },withAbortSignal(timeout,ctx));
-            if (!answer) throw new Notice(failure);
-            const summary = parseSummary(answer,material);
-            if (!summary) throw new Notice('No reliable summary or description is available. You can save the link as is.');
+            const {summary,reason} = parseSummary(answer,material);
+            if (reason) {
+              console.warn('Journal preview rejected:',reason);
+              return {title:'',summary:'',error:problems[reason]};
+            }
             return {title:material.title,summary,error:''};
           } finally {
             await server.root(async root => {
               const above = await root.get(Workspace,{workspace:parent});
               await withTicks(above,'move')!.archiveWorkspace({workspace,archived:true},root);
             },withAbortSignal(AbortSignal.timeout(10000),BACKGROUND_CONTEXT))
-              .catch(() => console.warn('Journal: Could not archive the private session.',session));
+              .catch(() => console.warn('Journal: Could not archive the private session.'));
           }
         } catch (e) {
-          const error = timeout.aborted ? 'The summary timed out. Try again.' : e instanceof Notice ? e.message : failure;
+          const reason = timeout.aborted ? 'timeout' : stage;
+          console.warn('Journal preview failed:',reason);
+          const error = reason === 'timeout' ? problems.timeout : reason === 'provider' ? problems.provider :
+            e instanceof Notice ? e.message : 'Could not read the public source. Check the URL and try again.';
           return {title:'',summary:'',error};
         }
       },
