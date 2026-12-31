@@ -1,46 +1,52 @@
 # Pi Roam Plugins
 
-Persoonlijke Pi Roam-plugins. Elke map onder `plugins/` is een zelfstandige lokale pluginbron. Er is geen npm-publicatie nodig.
+Each folder under `plugins/` is a separate local plugin source for Pi Roam 1.12. You can install one plugin without publishing anything to npm.
 
-| Plugin | Functie | Vereist |
+| Plugin | What it does | Requirements |
 | --- | --- | --- |
-| [Cybertron](plugins/cybertron/) | Bekijk het CPU-, geheugen- en schijfgebruik van de server op één scherm. | Pi Roam 1.12, `pi.home`, Linux en toegang als eigenaar |
-| [Eigen avatar](plugins/avatar/) | Toon je eigen foto in plaats van je initiaal op Home, in je profiel en bij je account. | Pi Roam 1.12, `pi.chrome` |
-| [Journal](plugins/journal/) | Bewaar notities in SilverBullet. Kies Light, Dark of Auto. Op mobiel vult Summarize de hele breedte. Bekijk en bewerk eerst een korte Nederlandse samenvatting van een artikel, YouTube-video of X-post. Als een samenvatting niet zinvol is, kan Journal de bron beschrijven met behulp van de inleiding. Bij een mislukte nieuwe poging blijft de vorige tekst staan. | Pi Roam 1.12, `pi.home`, eigenaarstoegang en een SilverBullet-API-token. Voor samenvattingen: een modelprovider en voor YouTube ook `yt-dlp`. |
-| [Tailscale Machines](plugins/tailscale/) | Ontdek Tailscale SSH-machines, test de verbinding en voeg ze toe als SSH-host. | Pi Roam 1.12, `pi.ssh`, Tailscale CLI, OpenSSH |
-| [TL;DR](plugins/tldr/) | Vat openbare HTTPS-artikelen samen in de taal van het artikel. Bij twijfel gebruikt TL;DR Engels. Kies het model en de taal onder de URL. Klap de geschiedenis in om rustig te lezen. Kies System, Light of Dark. TL;DR bewaart het sitepictogram bij je geschiedenis. Verwijder afzonderlijke samenvattingen uit je geschiedenis. | Pi Roam 1.12, `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, een ingesteld AI-model en toegang als eigenaar |
+| [Custom avatar](plugins/avatar/README.md) | Show a local profile photo instead of your initial. | `pi.chrome` |
+| [Cybertron](plugins/cybertron/README.md) | Monitor server CPU, memory and disk usage. | `pi.home`, Linux, owner access |
+| [Journal](plugins/journal/README.md) | Save notes to SilverBullet. Review Dutch summaries of articles, YouTube videos and X posts before saving. | `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26, owner access, SilverBullet API token. Summaries require a model provider. YouTube also requires `yt-dlp`. |
+| [Tailscale Machines](plugins/tailscale/README.md) | Find Tailscale peers, test SSH connections and add hosts. | `pi.ssh`, Tailscale CLI, OpenSSH, owner access |
+| [TL;DR](plugins/tldr/README.md) | Summarize public HTTPS articles in the source language or a language you choose. Browse saved summaries. | `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, a configured model, owner access |
 
-## Eén plugin installeren
+## Install one plugin
 
-Kloon de private repository eenmalig op de machine waar Pi Roam draait. Gebruik een GitHub-account met toegang.
+Clone this public repository once on the machine that runs Pi Roam:
 
 ```sh
-gh repo clone jeroendee/pi-roam-plugins ~/pi-roam-plugins
+git clone https://github.com/jeroendee/pi-roam-plugins.git ~/pi-roam-plugins
 cd ~/pi-roam-plugins
 ```
 
-Kies één plugin uit de tabel. Kies je TL;DR? Volg dan de [installatiestappen](plugins/tldr/README.md#install).
+For **Journal**, follow the [Journal setup instructions](plugins/journal/README.md#setup) instead of the example below.
+For **TL;DR**, follow the [TL;DR installation instructions](plugins/tldr/README.md#install) instead.
 
-Kies je Journal? Volg dan de [configuratiestappen](plugins/journal/README.md#setup).
-
-Gebruik voor andere plugins de mapnaam uit de link in de tabel. Vervang bijvoorbeeld voor Eigen avatar `tailscale` door `avatar`:
+For **Custom avatar**, **Cybertron** or **Tailscale Machines**, use the plugin folder as the source.
+This example installs Tailscale Machines. For another plugin, replace `tailscale` with `avatar` or `cybertron`.
 
 ```sh
 pi-roam plugin install ~/pi-roam-plugins/plugins/tailscale
 ```
 
-Geen `pi-roam` in je PATH? Kies op de Plugins-pagina **Add plugin** en geef het volledige lokale pad van de submap op. Installeer dezelfde plugin niet ook via een andere bron. De bovenliggende map declareert de hele collectie via `chord.plugins`.
+If `pi-roam` is not on your `PATH`, select **Add plugin** on the **Plugins** page. Enter the full path to the plugin folder.
 
-## Bijwerken
+Do not register the same plugin twice. The repository root declares the entire collection through `chord.plugins`. Pi Roam loads only the sources you register.
+
+## Update installed plugins
 
 ```sh
 cd ~/pi-roam-plugins
 git pull --ff-only
 ```
 
-Gebruik je Journal? Installeer alleen de [runtimepakketten](plugins/journal/README.md#setup) opnieuw voordat je de wijziging toepast.
+Before you apply changes, refresh the dependencies for each installed plugin below. Start each procedure at the repository root.
 
-Gebruik je TL;DR? Voer dan eerst de [stappen voor `cd` en `npm ci`](plugins/tldr/README.md#install) uit.
-Voer daarna `pi-roam apply` uit of kies **Apply** in Pi Roam.
+- **Journal:** Run only the commands in [setup step 5](plugins/journal/README.md#setup).
+- **TL;DR:** Run only the `cd` and `npm ci` commands in [Install](plugins/tldr/README.md#install).
 
-De checkout bevat alle plugins, maar alleen geregistreerde bronnen worden geladen. Ontwikkel en test elke plugin in zijn eigen map; commit geen lokale configuratie of geheimen.
+Run `pi-roam apply` or select **Apply** in Pi Roam.
+
+## Development
+
+Develop and test each plugin in its own folder. Follow the instructions in its README. Write documentation in English. Keep exact interface labels and explain non-English labels in English. Never commit local configuration or secrets.

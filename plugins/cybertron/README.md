@@ -7,3 +7,7 @@ Open **Cybertron** on Home as a Pi Roam owner. The app reads Linux server data a
 - Disk: Used and total space on the root filesystem. Separate mounts are not included.
 
 The app shows capacities in GiB. It does not store samples or send data to other services.
+
+## Install
+
+Follow the [installation instructions](../../README.md#install-one-plugin) for `plugins/cybertron`. The plugin requires Linux, `pi.home` and owner access.

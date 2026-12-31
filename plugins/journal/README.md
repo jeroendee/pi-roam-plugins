@@ -72,7 +72,7 @@ If a save fails, select **Retry** without editing. Journal writes only the time 
 
 Editing starts a new submission. A server restart or plugin reload clears retry history. If the result is uncertain, check SilverBullet before editing or retrying after a restart. Leaving the app discards unsaved text.
 
-## Checks
+## Development
 
 Run `npm test` with Node.js 26. Run `pi-roam plugin check .` from this folder.
 

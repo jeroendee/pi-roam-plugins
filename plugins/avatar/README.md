@@ -1,11 +1,20 @@
-# Eigen avatar
+# Custom avatar
 
-Klik op je initiaal op Home en kies een JPG, PNG of WebP van maximaal 10 MB. De plugin neemt het middelste vierkant en schaalt het naar 256 × 256 pixels. Klik op de foto om die te vervangen. Het kruisje om de foto te verwijderen verschijnt alleen als je de muis over de avatar beweegt of er met Tab naartoe gaat.
+Replace your initial with a photo on Home, in your profile, on the mobile account button and in the Coding inbox.
 
-De foto vervangt je initiaal op Home, in je profiel, op de mobiele accountknop en in de Coding-inbox. Pi Roam geeft het gedeelde onderdeel `PersonInitial` alleen een weergavenaam mee. Bij gelijke namen kan daardoor ook bij iemand anders lokaal jouw foto verschijnen.
+## Install
 
-De foto blijft per account in de lokale opslag van de browser of app. Ze wordt niet naar GitHub gestuurd en synchroniseert niet met andere apparaten. Bij het wissen van de lokale opslag verdwijnt de foto.
+Follow the [installation instructions](../../README.md#install-one-plugin) for `plugins/avatar`. The plugin requires `pi.chrome`. Pi Roam lists it as **Eigen avatar** (custom avatar).
 
-## Installatie
+## Manage your photo
 
-Volg de [installatie-instructies](../../README.md) met `plugins/avatar` als pluginbron. Vereist `pi.chrome`.
+1. On Home, select your initial.
+2. Choose a JPG, PNG or WebP file of at most 10 MB. The plugin crops a square from the center and resizes it to 256 × 256 pixels.
+
+To replace the photo, select it. To show the removal button, hover over the photo or press Tab until it has focus. Select **×** to remove the photo.
+
+## Privacy
+
+The browser or app stores the photo locally for each account. The plugin does not upload it to GitHub or sync it across devices. Clearing local storage removes the photo.
+
+Pi Roam gives the shared `PersonInitial` component only a display name. If someone has the same display name, you may see your photo next to their account on this device.
