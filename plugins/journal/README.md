@@ -37,7 +37,7 @@ Editing or saving during generation discards the incoming result. The model requ
 Use public links without sensitive parameters. Journal sends the selected URL to the Pi Roam server, not the surrounding notes. The model receives public source text and context such as headings and page descriptions. A private, tool-free Pi Roam session retains the prompt and answer in the archive. Journal does not add a TL;DR history entry.
 
 - Web pages: static UTF-8 HTML over public IPv4 HTTPS on port 443. Use direct links. Only redirects within the same origin work.
-- YouTube: single videos with accessible Dutch or English captions. Without captions, Journal can use the public video description. Install `yt-dlp` on the Pi Roam server for this feature. We tested version 2026.12.06. Journal does not download the video.
+- YouTube: single videos with accessible Dutch or English captions. Journal sends the complete transcript up to 180,000 characters in one model request. Longer transcripts can cost more to process. If captions are unavailable or exceed this limit, Journal can use the public video description instead. Install `yt-dlp` on the Pi Roam server for this feature. We tested version 2026.12.06. Journal does not download the video.
 - X: public post text available from X’s embed service. The author identifies posts without a title.
 
 Each source response must fit within 2 MB. If the page text and context exceed 60,000 characters, Journal uses only the page context. Smaller models may have lower limits. Check the source if accuracy matters.

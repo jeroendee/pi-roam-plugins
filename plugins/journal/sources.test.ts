@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allowed, article, Notice, post, source, transcript, videoId } from './sources.ts';
+import { allowed, article, Notice, post, source, transcript, videoSource, videoId } from './sources.ts';
 
 test('reject nonpublic IPs, credentials and nonstandard URLs before connecting', async () => {
   for (const ip of ['0.0.0.0','127.0.0.1','10.1.1.1','192.168.1.1','172.31.1.1','169.254.169.254',
@@ -81,4 +81,17 @@ test('retain the introduction above a large collection, not the individual posts
   const result = article(html,new URL('https://example.org/reports'));
   assert.ok(result.context?.includes(intro));
   assert.doesNotMatch(result.context!,/Unrelated discussion/);
+});
+
+test('use the entire long interview or fall back to metadata, never a partial transcript', () => {
+  const description = 'A conversation with the guest about opportunities in tech.';
+  for (const length of [60_001,105_821,180_000]) {
+    const text = 'a'.repeat(length-4)+' end';
+    assert.deepEqual(videoSource('Interview',text,description),{title:'Interview',text});
+  }
+  const long = 'a'.repeat(180_001);
+  assert.deepEqual(videoSource('Interview',long,description),
+    {title:'Interview',text:'',context:`Interview\n${description}`});
+  assert.throws(()=>videoSource('Interview',long,''),/180,000/);
+  assert.throws(()=>videoSource('Interview','',undefined),/captions/);
 });

@@ -140,6 +140,17 @@ export function transcript(data:string) {
   return words.join('').replace(/\s+/g,' ').trim();
 }
 
+// Bound a single model request. Do not present an excerpt as a complete video.
+const maxTranscript = 180_000;
+export function videoSource(title:string, text:string, description:unknown):Source {
+  if (text && text.length <= maxTranscript) return {title,text};
+  if (typeof description === 'string' && description.trim().length >= 24) {
+    return {title,text:'',context:`${title.slice(0,250)}\n${description.trim().slice(0,2700)}`};
+  }
+  if (text) throw new Notice('The transcript exceeds 180,000 characters. No usable video description is available.');
+  throw new Notice('No readable Dutch or English captions are available for this video.');
+}
+
 async function video(id:string, signal:AbortSignal):Promise<Source> {
   // Ask for metadata only. Never pass the submitted URL, cookies or shell commands to yt-dlp.
   const {stdout} = await promisify(execFile)('yt-dlp',[
@@ -152,6 +163,7 @@ async function video(id:string, signal:AbortSignal):Promise<Source> {
     env:{PATH:process.env.PATH,HOME:'/nonexistent',LANG:'C.UTF-8'}});
   const {title,description,requested_subtitles:tracks} = JSON.parse(stdout);
   if (typeof title !== 'string' || !title.trim()) throw new Notice('Cannot read the video title.');
+  let text = '';
   for (const language of ['nl-orig','en-orig','nl','en']) {
     const track = tracks?.[language];
     if (track?.ext !== 'json3' || typeof track.url !== 'string') continue;
@@ -159,14 +171,11 @@ async function video(id:string, signal:AbortSignal):Promise<Source> {
     if (!url || url.origin !== 'https://www.youtube.com' || url.pathname !== '/api/timedtext' ||
         url.username || url.password || url.searchParams.get('v') !== id) continue;
     try {
-      const text = transcript(await download(url,'application/json',signal));
-      if (text) return {title,text};
+      text = transcript(await download(url,'application/json',signal));
+      if (text) break;
     } catch { if (signal.aborted) break; }
   }
-  if (typeof description === 'string' && description.trim().length >= 24) {
-    return {title,text:'',context:`${title.slice(0,250)}\n${description.trim().slice(0,2700)}`};
-  }
-  throw new Notice('No readable Dutch or English captions are available for this video.');
+  return videoSource(title,text,description);
 }
 
 export async function source(raw:string):Promise<Source> {
@@ -191,6 +200,6 @@ export async function source(raw:string):Promise<Source> {
     if (videoKey) throw new Notice('Cannot access this public video. Check yt-dlp and caption availability.');
     throw new Notice('Cannot read this page. Use a direct public article link.');
   }
-  if (result.text.length > 60_000) throw new Notice('This source exceeds 60,000 characters. Try a shorter source.');
+  if (!videoKey && result.text.length > 60_000) throw new Notice('This source exceeds 60,000 characters. Try a shorter source.');
   return {...result,title:result.title.replace(/\s+/g,' ').trim().slice(0,250)};
 }
