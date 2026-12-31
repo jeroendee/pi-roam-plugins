@@ -3,6 +3,14 @@ import { Session, SessionId } from "@earendil-works/pi-roam/v1";
 import { method, obj, oneOf, Server, str, type Static } from '@earendil-works/pi-roam/v1';
 import { journal } from './plugin.ts';
 
+// A single Pi-level launch target. No draft, credentials or capabilities live here.
+const words = {title:'Journal',open:'Open Journal'};
+export const messages = journal.messages({en:words,de:words});
+export const JournalKind = journal.thing('launcher', {
+  version:1, seed:{name:'Journal',input:{}}, state:{}, methods:{},
+  ticks:{open:{label:messages.message('open'),for:'people'}},
+});
+export const JournalView = journal.view('editor');
 export const app = journal.app('app');
 const entry = obj({ id: str({max:36}), day: str({max:10}), time: str({max:5}), text: str() });
 export type Entry = Static<typeof entry>;

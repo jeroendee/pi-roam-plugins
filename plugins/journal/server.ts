@@ -1,14 +1,15 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BACKGROUND_CONTEXT, defineFacet, sessionOf, withAbortSignal, withTicks, Workspace } from '@earendil-works/pi-roam/v1';
-import { admitOwner, makeWorkspace, ServerRuntime, Things } from '@earendil-works/pi-roam/v1/server';
+import { admitOwner, thingServer, makeWorkspace, ServerRuntime, Things } from '@earendil-works/pi-roam/v1/server';
 import { SessionControl, SessionWorkspace } from '@earendil-works/pi-roam/v1/sessions';
 import { source, Notice } from './sources.ts';
 import { prompt, parseSummary, problems } from './summary.ts';
-import { Journal, Preview, Summarizer, type Entry, type Result } from './contract.ts';
+import { JournalKind, Journal, Preview, Summarizer, type Entry, type Result } from './contract.ts';
 import { save } from './capture.ts';
 
 export default defineFacet(host => {
+  thingServer(host,JournalKind,{implement:() => ({})});
   host.serve(Journal, (_params, _principal, _admitted, self) => {
     const runtime = self.registry(ServerRuntime);
     return {

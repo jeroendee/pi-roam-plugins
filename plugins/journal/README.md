@@ -2,6 +2,16 @@
 
 Open **Journal** on Pi Roam Home. Type or paste trusted Markdown. Select **Save** or press **Ctrl+Enter**. SilverBullet can run scripts in notes. Only paste content you trust.
 
+## Install as a desktop app
+
+The Home tile opens one fixed Journal item in Pi Roam. It contains no notes or credentials. Only Pi owners can use the editor. Older bookmarks still open the standalone app without the installation button.
+
+1. In a browser, open **Home** and select **Journal**. Use the optional [Desktop apps plugin](https://github.com/badlogic/pi-roam-desktop-apps) for installation.
+2. Select **Install as app** in the title bar. Check that the name is **Journal**.
+3. Choose a connected computer, or select **Mac** or **Windows PC** under **Another computer**. Follow the instructions on your computer. Keep the command or installer private. It can sign you in as the owner.
+
+The desktop window uses the same editor and server as the browser. It needs a connection to Pi Roam. Another computer must be able to reach the host name under **Global settings → Public address**. The desktop window can have separate local preferences.
+
 ## Color theme
 
 Select **Light**, **Dark** or **Auto** at the top of Journal. **Auto** is the default. It follows changes to the device color scheme. Journal remembers your choice separately from other apps. Changing the theme does not change or save your draft.

@@ -1,18 +1,16 @@
-import { defineFacet, oneOf, Translations } from '@earendil-works/pi-roam/v1';
-import { appView, homePath, plugin, usePageSlot, ShapesIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
+import { defineFacet, PI_WORKSPACE, oneOf, Translations } from '@earendil-works/pi-roam/v1';
+import { appView, thingPage, useLinks, useWorkspace, useThings, homePath, plugin, usePageSlot, DraftIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Summaries } from './summaries.tsx';
 import { journal } from './plugin.ts';
-import { app, Journal, type Entry, type Result } from './contract.ts';
+import { app, messages, JournalKind, JournalView, Journal, type Entry, type Result } from './contract.ts';
 import css from './journal.module.css';
 
 const themes = ['Light','Dark','Auto'] as const;
 const themeChoice = plugin('jeroendee.journal').pageSlot<typeof themes[number]>('theme', {
   initial:'Auto', stored:{version:1,schema:oneOf(...themes)},
 });
-const words = {title:'Journal'};
-const messages = journal.messages({en:words,de:words});
 const glyph: PixelGlyph = {columns:5,cells:[
   [0,0,'cyan'],[1,0,'cyan'],[2,0,'cyan'],[3,0,'cyan'],[4,0,'cyan'],
   [0,1,'cyan'],[1,1,'coral'],[4,1,'cyan'],[0,2,'cyan'],[1,2,'coral'],[4,2,'cyan'],
@@ -21,9 +19,17 @@ const glyph: PixelGlyph = {columns:5,cells:[
 function Tile({onTile}:HomeTileProps) {
   const me = useMe();
   const owner = me?.kind === 'person' && me.owner;
+  const pi = useWorkspace(PI_WORKSPACE,['info']);
+  const workspace = pi.kind === 'ready' ? pi.held.data.info.workspace : undefined;
+  const things = useThings(workspace ?? PI_WORKSPACE,{kind:JournalKind});
+  const thing = things.kind === 'ready' ? things.rows[0]?.thing : undefined;
+  const links = useLinks();
+  // Wait for the target before offering the tile. Old bookmarks still open the standalone app.
+  const loading = pi.kind === 'loading' || things.kind === 'loading';
+  const path = workspace && thing ? links.href({kind:'thing',workspace,thing},{kind:'view',view:JournalView}) : homePath([],app);
   useLayoutEffect(() => {
-    onTile(owner ? {title:words.title,glyph,path:homePath([],app)} : null);
-  },[owner,onTile]);
+    onTile(owner && !loading ? {title:'Journal',glyph,path} : null);
+  },[owner,loading,onTile,path]);
   return null;
 }
 const errors = {
@@ -35,6 +41,10 @@ const errors = {
 const pad = (n:number) => String(n).padStart(2,'0');
 const dayOf = (d:Date) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function Page() {
+  const me = useMe();
+  return me?.kind === 'person' && me.owner ? <Editor/> : <p>Only a Pi owner can open Journal.</p>;
+}
+function Editor() {
   const [theme,setTheme] = usePageSlot(themeChoice);
   const hold = useHeld(Journal,{},[]);
   const held = hold.kind === 'ready' ? hold.held : undefined;
@@ -105,6 +115,11 @@ function Page() {
 }
 export default defineFacet((_host,self) => {
   self.contribute(Translations,messages.translations);
-  appView(self,{id:app,title:messages.message('title'),icon:ShapesIcon,component:Page});
+  thingPage(self,JournalKind,{
+    title:messages.message('title'),icon:DraftIcon,
+    face:{share:false,manage:[]},
+    views:[{id:JournalView,title:messages.message('title'),area:'main',component:Page,read:[]}],
+  });
+  appView(self,{id:app,title:messages.message('title'),icon:DraftIcon,component:Page});
   homePart(self,{slot:'tile',part:journal.id('tile'),component:Tile});
 });
