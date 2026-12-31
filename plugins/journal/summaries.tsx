@@ -11,6 +11,13 @@ const choice = plugin('jeroendee.journal').pageSlot<ModelChoiceOrNull>('model', 
   initial:null, stored:{version:1,schema:ModelChoiceOrNull},
 });
 
+const review = {
+  transcript:'Review the Dutch summary of the transcript.',
+  'video-description':'Review the Dutch text. It uses only the video description.',
+  other:'Review the Dutch text above.',
+};
+type Block = PreviewBlock & {basis:keyof typeof review};
+
 type Props = {text:string; saving:boolean; change:(text:string)=>void};
 
 export function Summaries({text,saving,change}:Props) {
@@ -26,7 +33,7 @@ export function Summaries({text,saving,change}:Props) {
   const [index,setIndex] = useState(0);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
-  const [blocks,setBlocks] = useState<PreviewBlock[]>([]);
+  const [blocks,setBlocks] = useState<Block[]>([]);
   const generation = useRef(0);
   // Typing, saving or navigating away invalidates an outstanding response.
   useLayoutEffect(() => {
@@ -50,13 +57,13 @@ export function Summaries({text,saving,change}:Props) {
       const answer = await overlap(ctx => held.plain.summarize({url:original.url, model},ctx));
       if (turn !== generation.current) return;
       if (answer.kind !== 'done') throw new Error();
-      const {title,summary,error} = answer.value;
+      const {title,summary,error,basis} = answer.value;
       if (error) {fail(error);return;}
       const base = replace(text,range,active?.replaced ?? original.raw);
       const block = preview(base,{...original,start:range.start},title,summary);
       // Keep other links independently reversible. A manual change to the
       // generated text invalidates its replacement range, never the draft.
-      setBlocks([block,...blocks.filter(b => b !== active && text.includes(b.inserted))]);
+      setBlocks([{...block,basis},...blocks.filter(b => b !== active && text.includes(b.inserted))]);
       change(replace(base,{...block.original,raw:block.replaced},block.inserted));
     } catch {
       if (turn === generation.current) fail('Could not generate a summary. Try again.');
@@ -83,7 +90,7 @@ export function Summaries({text,saving,change}:Props) {
     </div>
     <div role="status" data-error={!!problem}>{problem || (busy ? 'Reading the source… Edit or save to discard the result.' :
       !valid ? 'Choose a model for a Dutch summary. You can also save the link as is.' :
-      active ? 'Review the Dutch text above. Nothing has been saved.' :
+      active ? `${review[active.basis]} Nothing has been saved.` :
       'Dutch preview only. Your model receives the public source, not your notes.')}</div>
   </section>;
 }

@@ -8,7 +8,7 @@ import { parseHTML } from 'linkedom/worker';
 
 const Defuddle = DefuddleBundle as unknown as typeof import('defuddle').default;
 export class Notice extends Error {}
-export type Source = {title:string; text:string; context?:string};
+export type Source = {title:string; text:string; context?:string; kind?:'transcript'|'video-description'};
 
 // Pin one checked IPv4 address to the TLS request. Never pass a redirect to another host.
 export function allowed(ip:string) {
@@ -143,9 +143,9 @@ export function transcript(data:string) {
 // Bound a single model request. Do not present an excerpt as a complete video.
 const maxTranscript = 180_000;
 export function videoSource(title:string, text:string, description:unknown):Source {
-  if (text && text.length <= maxTranscript) return {title,text};
+  if (text && text.length <= maxTranscript) return {title,text,kind:'transcript'};
   if (typeof description === 'string' && description.trim().length >= 24) {
-    return {title,text:'',context:`${title.slice(0,250)}\n${description.trim().slice(0,2700)}`};
+    return {title,text:'',kind:'video-description',context:`${title.slice(0,250)}\n${description.trim().slice(0,2700)}`};
   }
   if (text) throw new Notice('The transcript exceeds 180,000 characters. No usable video description is available.');
   throw new Notice('No readable Dutch or English captions are available for this video.');

@@ -24,10 +24,10 @@ export const Journal = journal.remote('journal', {
 // Keep summaries separate from Save. Neither the draft nor SilverBullet access
 // is part of the summary request.
 export const Preview = journal.remote('preview', {
-  version: 1, params: {}, hostAddress: () => Server(), admission: obj({}), state: {},
+  version: 2, params: {}, hostAddress: () => Server(), admission: obj({}), state: {},
   methods: {
     summarize: method(obj({ url:str({max:4096}), model:ModelChoice }),
-      obj({ title:str(), summary:str(), error:str() })),
+      obj({ title:str(), summary:str(), error:str(), basis:oneOf('transcript','video-description','other') })),
   },
 });
 export const Summarizer = journal.remote('summarizer', {

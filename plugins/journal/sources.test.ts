@@ -87,11 +87,11 @@ test('use the entire long interview or fall back to metadata, never a partial tr
   const description = 'A conversation with the guest about opportunities in tech.';
   for (const length of [60_001,105_821,180_000]) {
     const text = 'a'.repeat(length-4)+' end';
-    assert.deepEqual(videoSource('Interview',text,description),{title:'Interview',text});
+    assert.deepEqual(videoSource('Interview',text,description),{title:'Interview',text,kind:'transcript'});
   }
   const long = 'a'.repeat(180_001);
   assert.deepEqual(videoSource('Interview',long,description),
-    {title:'Interview',text:'',context:`Interview\n${description}`});
+    {title:'Interview',text:'',kind:'video-description',context:`Interview\n${description}`});
   assert.throws(()=>videoSource('Interview',long,''),/180,000/);
   assert.throws(()=>videoSource('Interview','',undefined),/captions/);
 });

@@ -59,9 +59,9 @@ export default defineFacet(host => {
             const {summary,reason} = parseSummary(answer,material);
             if (reason) {
               console.warn('Journal preview rejected:',reason);
-              return {title:'',summary:'',error:problems[reason]};
+              return {title:'',summary:'',basis:'other' as const,error:problems[reason]};
             }
-            return {title:material.title,summary,error:''};
+            return {title:material.title,summary,error:'',basis:material.kind ?? 'other' as const};
           } finally {
             await server.root(async root => {
               const above = await root.get(Workspace,{workspace:parent});
@@ -74,7 +74,7 @@ export default defineFacet(host => {
           console.warn('Journal preview failed:',reason);
           const error = reason === 'timeout' ? problems.timeout : reason === 'provider' ? problems.provider :
             e instanceof Notice ? e.message : 'Could not read the public source. Check the URL and try again.';
-          return {title:'',summary:'',error};
+          return {title:'',summary:'',basis:'other' as const,error};
         }
       },
     };
