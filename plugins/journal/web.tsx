@@ -1,5 +1,5 @@
-import { defineFacet, Translations } from '@earendil-works/pi-roam/v1';
-import { appView, homePath, ShapesIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
+import { defineFacet, oneOf, Translations } from '@earendil-works/pi-roam/v1';
+import { appView, homePath, plugin, usePageSlot, ShapesIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Summaries } from './summaries.tsx';
@@ -7,6 +7,10 @@ import { journal } from './plugin.ts';
 import { app, Journal, type Entry, type Result } from './contract.ts';
 import css from './journal.module.css';
 
+const themes = ['Light','Dark','Auto'] as const;
+const themeChoice = plugin('jeroendee.journal').pageSlot<typeof themes[number]>('theme', {
+  initial:'Auto', stored:{version:1,schema:oneOf(...themes)},
+});
 const words = {title:'Journal'};
 const messages = journal.messages({en:words,de:words});
 const glyph: PixelGlyph = {columns:5,cells:[
@@ -31,6 +35,7 @@ const errors = {
 const pad = (n:number) => String(n).padStart(2,'0');
 const dayOf = (d:Date) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function Page() {
+  const [theme,setTheme] = usePageSlot(themeChoice);
   const hold = useHeld(Journal,{},[]);
   const held = hold.kind === 'ready' ? hold.held : undefined;
   const {overlap} = useAction(held);
@@ -70,12 +75,16 @@ function Page() {
     input.current?.focus();
   }
   const day = pending?.day ?? dayOf(now);
-  return <main className={css.screen}>
+  return <main className={css.screen} data-theme={theme}>
     <section className={css.paper}>
-      <header><h1><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <header><div><h1><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7">
         <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18m3-13h5m-5 4h3"/>
       </svg>Journal</h1>
-      <time dateTime={day}>{new Date(`${day}T12:00`).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</time></header>
+      <time dateTime={day}>{new Date(`${day}T12:00`).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</time></div>
+      <div className={css.themes} role="group" aria-label="Color theme">
+        {themes.map(name => <button key={name} type="button" aria-pressed={theme === name}
+          title={name === 'Auto' ? 'Follow the device theme' : name} onClick={() => setTheme(name)}>{name}</button>)}
+      </div></header>
       <textarea ref={input} autoFocus aria-label="Journal entry" placeholder="What’s on your mind?" value={text} readOnly={busy}
         onChange={event => change(event.target.value)}
         onKeyDown={event => {

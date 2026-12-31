@@ -2,6 +2,10 @@
 
 Open **Journal** on Pi Roam Home. Type or paste trusted Markdown. Select **Save** or press **Ctrl+Enter**. SilverBullet can run scripts in notes. Only paste content you trust.
 
+## Color theme
+
+Select **Light**, **Dark** or **Auto** at the top of Journal. **Auto** is the default. It follows changes to the device color scheme. Journal remembers your choice separately from other apps. Changing the theme does not change or save your draft.
+
 ## Review a Dutch summary
 
 1. Paste a public HTTPS link. If you have several links, select one.

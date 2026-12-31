@@ -1,50 +1,66 @@
 .screen {
-  height:100%; overflow:auto; background:#f3f5f3; color:#192f31;
+  color-scheme:light dark;
+  height:100%; overflow:auto; background:light-dark(#f3f5f3,#101716); color:light-dark(#192f31,#e4efec);
   padding:clamp(16px,7vh,84px) clamp(12px,4vw,48px); box-sizing:border-box;
 }
+.screen[data-theme=Light] {color-scheme:light}
+.screen[data-theme=Dark] {color-scheme:dark}
+.themes {display:flex;gap:2px;background:light-dark(#f3f5f3,#101716);padding:3px;border-radius:12px}
+.themes button {font:inherit;font-size:14px;font-weight:550;min-height:38px;padding:0 12px;color:light-dark(#415b58,#c3d6d1);cursor:pointer;background:transparent;border:0;border-radius:9px}
+.themes button:hover {background:light-dark(#d2eae3,#31574e)}
+.themes button[aria-pressed=true] {background:light-dark(#09695e,#73d8c6);color:light-dark(#ffffff,#092a24)}
+.themes button:focus-visible {outline:2px solid light-dark(#14776c,#73d8c6);outline-offset:1px}
+.paper time {display:block;margin-top:4px}
 .paper {
   max-width:740px; margin:auto; padding:clamp(18px,4vw,38px);
-  background:#fff; border:1px solid #dfe6e3; border-radius:20px;
-  box-shadow:0 10px 32px #2547390a;
+  background:light-dark(#fff,#192321); border:1px solid light-dark(#dfe6e3,#354642); border-radius:20px;
+  box-shadow:0 10px 32px light-dark(#2547390a,#00000026);
 }
 .paper header,.paper footer,.paper h1 {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .paper header {justify-content:space-between;margin-bottom:26px}
 .paper h1 {font-size:26px;font-weight:650;letter-spacing:-.7px;margin:0}
-.paper svg {color:#137268}
-.paper time,.paper footer {font-size:14px;color:#516666}
+.paper svg {color:light-dark(#137268,#73d8c6)}
+.paper time,.paper footer {font-size:14px;color:light-dark(#516666,#afc4bf)}
 .paper textarea {
   display:block; width:100%; height:clamp(180px,36vh,460px); resize:vertical; box-sizing:border-box;
   font:inherit; font-size:17px; line-height:1.6; padding:18px; border-radius:12px; color:inherit;
-  background:#fcfdfc; border:1px solid #bdceca;
+  background:light-dark(#fcfdfc,#121b19); border:1px solid light-dark(#bdceca,#48615a);
 }
-.paper textarea::placeholder {color:#647674}
-.paper textarea:focus,.paper footer button:focus-visible {outline:2px solid #14776c;outline-offset:2px}
+.paper textarea::placeholder {color:light-dark(#647674,#98ada8)}
+.paper textarea:focus,.paper footer button:focus-visible {outline:2px solid light-dark(#14776c,#73d8c6);outline-offset:2px}
 .paper footer {margin-top:22px}
 .paper footer span {margin-right:auto}
 .paper kbd {font:inherit;font-size:13px}
-.paper footer button {font:inherit;font-size:16px;font-weight:600;min-width:108px;padding:12px 18px;border:0;border-radius:10px;background:#09695e;color:white;cursor:pointer}
-.paper footer button:disabled {background:#dce7e4;color:#516562;cursor:default}
-.paper footer button:enabled:hover {background:#07564d}
-.status {font-size:14px;font-weight:550;color:#09695e;line-height:1.5}
+.paper footer button {font:inherit;font-size:16px;font-weight:600;min-width:108px;padding:12px 18px;border:0;border-radius:10px;background:light-dark(#09695e,#73d8c6);color:light-dark(#ffffff,#092a24);cursor:pointer}
+.paper footer button:disabled {background:light-dark(#dce7e4,#30423e);color:light-dark(#516562,#b6ccc6);cursor:default}
+.paper footer button:enabled:hover {background:light-dark(#07564d,#95e7d8)}
+.status {font-size:14px;font-weight:550;color:light-dark(#09695e,#73d8c6);line-height:1.5}
 .status:not(:empty) {margin-top:14px}
-.status[data-error=true] {color:#a03928}
+.status[data-error=true] {color:light-dark(#a03928,#ff9c88)}
 @media (max-width:520px) {
   .screen {padding-top:16px}
+  .themes {width:100%;box-sizing:border-box}
+  .themes button {flex:1;padding:0 4px}
+  .paper header {margin-bottom:18px}
   .paper kbd {display:none}
   .paper footer span {font-size:13px}
   .paper footer button {min-width:86px}
 }
-.tools {margin-top:20px; border-bottom:1px solid #dfe6e3; padding-bottom:16px; font-size:14px; color:#415b58}
+.tools {margin-top:20px; border-bottom:1px solid light-dark(#dfe6e3,#354642); padding-bottom:16px; font-size:14px; color:light-dark(#415b58,#c3d6d1)}
 .actions {display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px}
-.picker {min-width:0; max-width:100%; margin-right:auto; color-scheme:light}
-.tools select {display:block; max-width:100%; margin-bottom:12px; font:inherit; padding:6px; border-radius:6px; background:white; color:inherit}
-.tools .generate,.tools .undo {cursor:pointer; font:inherit; font-weight:600; padding:10px 14px; border-radius:9px; color:#07594f; background:#e2f2eb; border:1px solid transparent}
+.picker {min-width:0; max-width:100%; margin-right:auto}
+.tools select {display:block; max-width:100%; margin-bottom:12px; font:inherit; padding:6px; border-radius:6px; background:light-dark(#fff,#192321); color:inherit}
+.tools .generate,.tools .undo {cursor:pointer; font:inherit; font-weight:600; padding:10px 14px; border-radius:9px; color:light-dark(#07594f,#96e8d9); background:light-dark(#e2f2eb,#24443c); border:1px solid transparent}
 .tools .undo {background:transparent}
-.tools .generate:hover:enabled,.tools .undo:hover:enabled {background:#d2eae3}
-.tools .generate:disabled,.tools .undo:disabled {background:#f1f5f4; color:#637672; cursor:default}
+.tools .generate:hover:enabled,.tools .undo:hover:enabled {background:light-dark(#d2eae3,#31574e)}
+.tools .generate:disabled,.tools .undo:disabled {background:light-dark(#f1f5f4,#273833); color:light-dark(#637672,#aac1bb); cursor:default}
 .tools [role=status] {font-size:13px; line-height:1.55}
-.tools [data-error=true] {color:#a03928}
+.tools [data-error=true] {color:light-dark(#a03928,#ff9c88)}
 @media (max-width:560px) {
   .picker {flex-basis:100%}
   .tools .generate {margin-left:auto}
 }
+/* Keep the embedded model controls readable even when the host theme differs. */
+.picker fieldset > button {background:light-dark(#fcfdfc,#121b19);color:light-dark(#192f31,#e4efec);border:1px solid light-dark(#bdceca,#48615a)}
+.picker fieldset > button:hover {background:light-dark(#e2f2eb,#24443c)}
+.picker fieldset > button span {color:inherit}
