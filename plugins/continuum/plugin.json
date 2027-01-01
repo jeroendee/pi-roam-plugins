@@ -1,0 +1,7 @@
+{
+  "name": "local.continuum",
+  "title": "Continuum",
+  "version": "0.1.0",
+  "description": "Recall related transcript excerpts and prepare a sourced reminder for another session.",
+  "requires": ["pi.search", "pi.transcript"]
+}
