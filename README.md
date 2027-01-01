@@ -6,6 +6,7 @@ Each folder under `plugins/` is a separate local plugin source for Pi Roam 1.12.
 | --- | --- | --- |
 | [Custom avatar](plugins/avatar/README.md) | Show a local profile photo instead of your initial. | `pi.chrome` |
 | [Cybertron](plugins/cybertron/README.md) | Monitor server CPU, memory and disk usage. | `pi.home`, Linux, owner access |
+| [Global memory](plugins/global-memory/README.md) | Load public instructions from llmmd.nl into each agent’s system prompt. | `pi.harness`, HTTPS access to llmmd.nl |
 | [Journal](plugins/journal/README.md) | Save notes to SilverBullet. [Install Journal on macOS or Windows](plugins/journal/README.md#install-as-a-desktop-app) with Desktop apps. Review Dutch summaries of articles, YouTube videos and X posts before saving. | `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26, owner access, SilverBullet API token. Summaries require a model provider. YouTube requires `yt-dlp`. Journal requests one summary for the full transcript (up to 180,000 characters). |
 | [Tailscale Machines](plugins/tailscale/README.md) | Find Tailscale peers, test SSH connections and add hosts. | `pi.ssh`, Tailscale CLI, OpenSSH, owner access |
 | [TL;DR](plugins/tldr/README.md) | Summarize public HTTPS articles in the source language or a language you choose. Browse saved summaries. | `pi.home`, `pi.sessions`, `pi.harness`, `pi.providers`, Node.js 26.15.1, a configured model, owner access |

@@ -1,0 +1,7 @@
+{
+  "name": "local.global-memory",
+  "version": "0.1.0",
+  "title": "Global memory",
+  "description": "Load global instructions from llmmd.nl into each agent’s system prompt.",
+  "requires": ["pi.harness"]
+}
