@@ -14,20 +14,30 @@ Register only once. This version uses Pi Roam's proposed `/v1/search` contract. 
 
 ## Try it
 
-1. In a private test session, send a distinctive phrase such as `violet lighthouse`. Later send a correction. Keep the session or archive it; do not delete it.
+1. In a private test session, send a distinctive phrase such as `violet lighthouse`. Later send a correction. You can leave the session, but do not archive it.
 2. In another private session, choose **Recall** below the composer. Enter the phrase. Search runs after you pause typing.
 3. Compare the preview with **Open original**. The excerpt may omit context or the correction. Closing the dialog should leave the draft alone.
 4. Choose **Insert into draft**. Check the source IDs, title, quotes and destination audience. Edit or discard the draft before sending. A sent message is a new copy, potentially visible to other people and the model provider. Deleting the source does not retract that copy.
 
-Results cover up to 30 indexed matches across sessions you can read, potentially including the current session. An archived session keeps indexed text; unindexed messages may require reopening the session. User and assistant text is not a full record of tools or evidence. No results does not mean no discussion.
+Results cover up to 30 indexed matches across sessions you can read, potentially including the current session. An idle worker can restart for a read. Archiving retains indexed text but blocks ordinary search and reading on Pi Roam 1.12. Restore an archived session yourself to make it accessible again. User and assistant text is not a full record of tools or evidence. No results does not mean no discussion.
 
-## Agent recall (0.2)
+## Agent recall (0.3)
 
 In a trusted **destination** session open **Recall → Enable agent recall for this session** as the Pi owner. Close the dialog, not the session. **Recall · Agent on** marks the grant. Ask a historical question, for example “Why did we defer the violet lighthouse move?” The agent can choose its own searches without another click. This is a tool, not automatic injection or guaranteed recall. The agent can use `local__continuum__memory__search` in Code Mode.
 
-This shares bounded excerpts from **all sessions you can read**, not just the current project or your own messages. Use only in private sessions with a trusted agent and model provider. A malicious instruction can induce an unwanted search. Tool output may be retained and visible to session readers. There is no per-source exclusion list. The tool is offered to top-level conversations, not subagents; the underlying permission covers the session worker.
+This permits reading original message text in bounded pages from **all sessions you can read**, not just the current project or your own messages. Use only in private sessions with a trusted agent and model provider. A malicious instruction can induce an unwanted search. Tool output may be retained and visible to session readers. There is no per-source exclusion list. The tool is offered to top-level conversations, not subagents; the underlying permission covers the session worker.
 
-Use **Recall → Turn off agent recall** to revoke immediately. Closing the dialog alone keeps the grant. The permission is held by the composer, not saved as a preference. Leaving the session can turn it off when the last owner view releases its reference; another tab may keep it alive. Recheck after reconnect or restart. Turning off cannot retract earlier results. Each activation allows up to 20 attempts. To renew, turn off and on again.
+Use **Recall → Turn off agent recall** to revoke immediately. Closing the dialog alone keeps the grant. The permission is held by the composer, not saved as a preference. Leaving the session can turn it off when the last owner view releases its reference; another tab may keep it alive. Recheck after reconnect or restart. Turning off cannot retract earlier results. Each activation allows up to 48,000 UTF-16 units of serialized results and 60 attempts, one at a time. To renew, turn off and on again.
+
+### Historical exploration
+
+After updating from 0.2, enable again. Earlier permissions and references do not carry over. The destination cannot have other people, groups or outside agents on the agent access list. Sharing a session later can still expose what was already copied.
+
+Search finds candidates. `local__continuum__memory__explore` follows a returned reference, not an arbitrary message ID. Opening the source can start its worker. Ask for the original, its context and a source link. For example:
+
+> What did we originally say about the lighthouse? Check the messages around it. Was this a decision or a suggestion? Link to the source.
+
+The agent can read long messages in pages, see nearby quotes, sample the beginning and end of the matched conversation, or search for the same topic in other sessions. Related searches use words chosen by the agent, not embeddings. Citations are instance-relative Pi Coding paths, not public links. See [the exploration protocol](doc/engineering.md#03--historical-exploration).
 
 There is no background synthesis or permanent plugin archive. See [design and vocabulary](doc/design.md) and [implementation and evaluation](doc/engineering.md).
 
@@ -36,7 +46,7 @@ There is no background synthesis or permanent plugin archive. See [design and vo
 With Node 26, run `node --test test/episodes.test.ts test/grant.test.ts` here and `pi-roam plugin check .` at the repository root. For isolated integration tests with the matching Pi Roam 1.12 peer available in Node’s module resolution path and Chromium installed:
 
 ```sh
-PI_ROAM_BROWSER_TESTS=1 node --import @earendil-works/pi-roam/v1/testing/register --test test/recall.test.ts test/composer.test.ts
+PI_ROAM_BROWSER_TESTS=1 node --import @earendil-works/pi-roam/v1/testing/register --test test/*.test.ts
 ```
 
-The scripted model tests the actual worker and delegated search across synthetic sessions, not model judgment. The browser test exercises the owner switch.
+The scripted model tests the actual worker and delegated search across synthetic sessions, not model judgment. Chromium checks the owner switch and follows a citation to a real source message.

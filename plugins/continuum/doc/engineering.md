@@ -12,13 +12,38 @@ Preview title, source coordinates, role, UTC time and up to 320 Unicode code poi
 
 `Permission` is an owner-only server object keyed by destination session. It holds the owner's native `SessionSearch` reference. Only a deliberate enable action registers a temporary search capability. The worker does not receive that reference. Its separate `Recall` endpoint derives the session from the authenticated worker principal, not the query. No private database, worker impersonation or Pi Roam patch is required.
 
-The main agent can call `local__continuum__memory__search({query: "violet lighthouse"})` through Code Mode. Use a few distinctive words. Punctuation is treated as spacing. Each activation accepts 20 searches (including failed attempts), each with 3–120 characters and at least three letters or digits. Up to 30 matches are retrieved before excluding the destination; this may leave no matches. At most three recent groups of up to three excerpts are returned. This is lexical retrieval: an empty result is inconclusive. The tool namespace adds a short description to the model's available tools, not a history preload.
+The main agent can call `local__continuum__memory__search({query: "violet lighthouse"})` through Code Mode. Use a few distinctive words. Punctuation is treated as spacing. Version 0.2 accepted 20 searches per activation (including failed attempts), each with 3–120 characters and at least three letters or digits. Up to 30 matches are retrieved before excluding the destination; this may leave no matches. At most three recent groups of up to three excerpts are returned. This is lexical retrieval: an empty result is inconclusive. The tool namespace adds a short description to the model's available tools, not a history preload.
 
 Results distinguish ready, off, invalid, limited and unavailable. Revoking removes the capability and an in-flight lookup must still match the same capability after search. Re-enabling cannot revive an earlier lookup. The server drops the grant on disposal of the owner object; multiple views may share it. No durable opt-in. The tests use two synthetic sessions, a scripted model and the real search indexer, plus a separate browser test of the control.
 
+## 0.3 — Historical exploration
+
+A search excerpt can identify an interesting statement without telling us whether the speaker later corrected it. Reading the original should cost more than finding a lead, but should not require exporting a transcript. Version 0.3 replaces the previous search-only permission with a new explicit grant. Nothing silently upgrades a reader.
+
+The owner-only object follows the destination agent’s share list. Entries for unrelated agents, other people or groups block delegation. Search results prioritize groups containing unseen entries. A repeated match retains the same opaque `ref` within the grant. References point at session, conversation, entry, timestamp and role, not stored message bodies. The agent cannot supply its own source coordinates. Revoke and re-enable deliberately invalidate all previous references.
+
+```js
+const found = await tools.local__continuum__memory__search({query: "violet lighthouse"});
+if (found.status !== "ready" || !found.reminders.length) return found.status;
+const {ref} = JSON.parse(found.reminders[0]).matches[0];
+return await tools.local__continuum__memory__explore({ref, mode: "around"});
+```
+
+| Mode | Evidence returned |
+| --- | --- |
+| `read` | Up to 4,800 UTF-16 units of original visible text. Pass `next` as `offset` until null. |
+| `around` | Focus and up to two excerpts per side, scanning at most 32 records each way. Intervening tools may leave gaps. |
+| `session` | Bookends of the matched conversation, not all branches: up to three excerpts from each outer 40-record window. |
+| `related` | Supply `query` with distinctive terms. Excludes both source and destination from the lexical sample. No claim of semantic similarity. |
+| `cite` | Revalidate the hit and return its own Pi Coding route. In a deployment below a URL prefix, resolve against the Pi base. |
+
+Except for related search, the server opens the ordinary `AgentConversation` under the actual granting principal. It checks Read and the anchor, drops other branches, filters to message text, and releases the hold. Sender wrappers, expanded mentions, chat digests, tools, images and thinking blocks are not the target text. A role is not proof of human authorship. Read access may start an idle worker; it does not restore an archive. Owners can still change access after a result is returned. Recheck context before relying on any historical quote.
+
+The server serializes disclosure per grant by refusing concurrent requests. One activation allows up to 60 attempts and 48,000 UTF-16 units across serialized reminder strings, including metadata. `remaining` counts those units, not tokens. Each original lookup has a 12-second timeout. Empty responses still cost an attempt. A result too large for the remainder is refused, not silently truncated. `limited` means stop; `invalid` may require a new search; `unavailable` is not evidence that no source exists.
+
 ## Next experiments, not installed features
 
-1. **Finer scope.** Explore named source sets, destination audience changes, exclusions and deletion semantics. Recheck access at retrieval. Do not equate project similarity with permission. Explore a supported agent interface for search, reading cited passages, related episodes and timelines. A person's search API is not that interface.
+1. **Finer scope.** Explore named source sets, destination audience changes, exclusions and deletion semantics. Recheck access at retrieval. Do not equate project similarity with permission. Evaluate timelines and source-specific permissions.
 2. **Better episodes.** Compare simple lexical retrieval with semantic segmentation on consented examples before adding embeddings. Keep provenance and derivations separate. Track author, date, scope, evidence, uncertainty and supersession. Distinguish an observation, an assertion, a proposal, a conditional intention and a confirmed decision. Avoid counting repeated quotations as independent evidence.
 3. **Progressive recall.** Keep most history latent. Activate a small candidate set outside working context. Try zero tokens when irrelevant, 50–150 for hints, 150–500 for findings and 500–2,000 for passages on demand. These are experimental budgets, not measured savings. Suppress repeats and allow a fresh start. Explain why a hint surfaced.
 4. **Reflection.** Only after useful retrieval, test incremental background comparison for contradictions, emerging patterns and unresolved opportunities. Make every interpretation inspectable, correctable and removable. Reflection proposes; it never executes an old instruction.

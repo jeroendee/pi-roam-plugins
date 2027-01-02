@@ -76,12 +76,12 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
         <Button type="button" density="compact" hierarchy="secondary" onClick={() => dialog.current?.close()}>Close</Button>
       </div>
       {access && <div style={{ marginBlock: 12, whiteSpace: "normal" }}>
-        <p>Agent recall lets this session search across your readable conversations, including other projects. Excerpts can reach the model provider and session readers. Up to 20 searches while this composer stays connected. Use Off before leaving; other tabs can keep access active. Turning it off cannot retract results.</p>
+        <p>Agent recall lets this session search across your readable conversations, including other projects. Reading may wake other sessions. Full messages can reach the model provider and session readers. Use a private session only. Up to 48,000 characters or 60 accepted calls while connected. Use Off before leaving; other tabs can keep access active. Turning it off cannot retract results.</p>
         <Button type="button" density="compact" hierarchy="secondary" disabled={action.pending}
           onClick={() => void action.run(ctx => access.plain.change({ enabled: !enabled }, ctx))}>
           {enabled ? "Turn off agent recall" : "Enable agent recall for this session"}
         </Button>
-        {action.error && <span role="alert"> Could not change access. Check the current setting.</span>}
+        {action.error && <span role="alert"> Could not change access. Check that only you and this session’s agents have access.</span>}
       </div>}
       <input type="search" aria-label="Search past messages" placeholder="Search past messages…" value={query}
         style={{ width: "100%", padding: 8, marginBlock: 12, border: "1px solid currentColor", borderRadius: 6 }}

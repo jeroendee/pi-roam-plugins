@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  BACKGROUND_CONTEXT as ctx,
+  sessionOf,
+  withTicks,
+  uuidv7,
+  Workspace,
+} from "@earendil-works/pi-roam/v1";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { AgentConversation, ROOT_MAIN, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+  BROWSER_SKIP,
+  DESKTOP,
+  openPage,
+  owner,
+  person,
+  TEST_MODEL_PROVIDER,
+  testHarness,
+  testModelProvider,
+  testServer,
+} from "@earendil-works/pi-roam/v1/testing";
+import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { Permission } from "../recall.ts";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+test("read and cite another worker's text, sample context and deny stale references", async (t) => {
+  const plugins = [root, TEST_MODEL_PROVIDER];
+  const page = BROWSER_SKIP ? null : await openPage({ plugins, as: owner, viewport: DESKTOP }, ctx);
+  const server = page?.server ?? (await testServer({ plugins }, ctx));
+  const by = await owner(server, ctx);
+  const target = await testHarness(server, { plugins: [root] }, ctx);
+  t.after(async () => {
+    try {
+      await target.close(ctx);
+    } finally {
+      await (page ?? server).close(ctx);
+    }
+  });
+  const pi = await server.host.root(async (c) => (await c.get(Things, {})).pi({}, c), ctx);
+  const provider = await testModelProvider(
+    server,
+    { workspace: pi, by, script: ["An adjacent reply."] },
+    ctx,
+  );
+  const session = await server.host.root(async (c) => {
+    const things = await c.get(Things, {});
+    const made = await makeWorkspace(
+      things,
+      SessionWorkspace,
+      {
+        workspace: pi,
+        name: "Source",
+        by: { kind: "person", person: by.person },
+        input: { model: { provider, model: "faux-1", thinking: "off" }, location: null },
+      },
+      c,
+    );
+    return sessionOf(made.workspace);
+  }, ctx);
+  const client = await server.client(by, ctx);
+  const permission = client.hold(Permission, { session: target.session }, ctx);
+  await permission.change({ enabled: true }, ctx);
+  const full = "Indigo compass " + "x".repeat(5100) + " A decision was deferred.";
+  await server.host.root(
+    async (c) => {
+      const feed = await c.get(AgentConversation, { session, conversation: ROOT_MAIN });
+      await withTicks(feed, "send")!.submit({ parts: [full], whenBusy: "steer", requestId: uuidv7() }, c);
+    },
+    ctx,
+    { principal: by },
+  );
+  async function tool(name: string, args: object) {
+    const code = `return await tools.local__continuum__memory__${name}(${JSON.stringify(args)})`;
+    target.respond([
+      fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }),
+      fauxAssistantMessage([fauxText("Done.")]),
+    ]);
+    assert.equal((await target.ask("check", ctx)).status, "done");
+    const answer = target.results().at(-1)!.text;
+    return JSON.parse(answer.slice(answer.lastIndexOf("Output:\n") + 8));
+  }
+  let hits;
+  for (let n = 0; n < 10; n++) {
+    hits = await tool("search", { query: "indigo compass" });
+    if (hits.reminders.length) break;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  assert.ok(hits.reminders.length, JSON.stringify(hits));
+  const { ref, entry } = JSON.parse(hits.reminders[0]).matches[0];
+  async function explore(mode: string, args = {}) {
+    const result = await tool("explore", { ref, mode, ...args });
+    assert.equal(result.status, "ready");
+    return JSON.parse(result.reminders[0]);
+  }
+  async function waitForIdle() {
+    for (let n = 0; n < 80; n++) {
+      if (!(await server.workers(ctx))[session]) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail("Source worker did not go idle");
+  }
+  await waitForIdle();
+  const first = await explore("read");
+  assert.equal(first.text + (await explore("read", { offset: first.next })).text, full);
+  const citation = await explore("cite");
+  assert.equal(citation.href, `/at/w/${session}/-/~c/1/~entry/${entry}?app=pi.coding.app`);
+  assert.match(JSON.stringify(await explore("around")), /adjacent reply/);
+  assert.match(JSON.stringify(await explore("session")), /Indigo compass/);
+  assert.deepEqual((await tool("explore", { mode: "related", ref, query: "indigo compass" })).reminders, []);
+  await permission.change({ enabled: false }, ctx);
+  await permission.change({ enabled: true }, ctx);
+  assert.equal((await tool("explore", { ref, mode: "read" })).status, "invalid");
+  const again = await tool("search", { query: "indigo compass" });
+  const active = JSON.parse(again.reminders[0]).matches[0].ref;
+  await waitForIdle();
+  if (page) {
+    await page.open(citation.href);
+    await page.browser.wait(`document.body.innerText.includes("Indigo compass")`);
+    assert.deepEqual(page.browser.errors, []);
+    await page.open("/");
+    await waitForIdle();
+  }
+  await server.host.root(
+    async (c) => {
+      const parent = await c.get(Workspace, { workspace: pi });
+      await withTicks(parent, "move")!.archiveWorkspace({ workspace: session, archived: true }, c);
+    },
+    ctx,
+    { principal: by },
+  );
+  assert.deepEqual((await tool("search", { query: "indigo compass" })).reminders, []);
+  const denied = await tool("explore", { mode: "read", ref: active });
+  assert.equal(denied.status, "unavailable");
+  assert.deepEqual(denied.reminders, []);
+  await person(server, { name: "Other", in: [target.workspace] }, ctx);
+  assert.equal((await tool("search", { query: "indigo compass" })).status, "off");
+  permission.release();
+});
+
+test("extract only displayed text, without model thinking or tool payloads", async () => {
+  const { visible } = await import("../history.ts");
+  const record = {
+    id: 42,
+    kind: "pi.assistant",
+    model: [
+      {
+        role: "assistant",
+        timestamp: 1,
+        content: [
+          { type: "thinking", thinking: "hidden" },
+          { type: "toolCall", arguments: { text: "private" } },
+          { type: "image", data: "private" },
+          { type: "text", text: "Visible" },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(visible(record), { entry: 42, role: "assistant", at: 1, text: "Visible" });
+  assert.equal(visible({ ...record, kind: "pi.toolResult" }), undefined);
+});

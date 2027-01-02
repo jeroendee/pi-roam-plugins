@@ -22,13 +22,13 @@ export function episodes(hits: readonly SearchHit[]) {
   return groups.sort((a, b) => b.at(-1)!.messageAt - a.at(-1)!.messageAt);
 }
 
-function clip(value: string, limit: number) {
+export function clip(value: string, limit: number) {
   const chars = Array.from(value);
   return chars.length > limit ? `${chars.slice(0, limit).join("")}…` : value;
 }
 
 // Expose bidirectional controls in both the preview and the inserted JSON.
-function quote(value: object) {
+export function quote(value: object) {
   return JSON.stringify(value).replace(/\p{Bidi_Control}/gu,
     ch => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
