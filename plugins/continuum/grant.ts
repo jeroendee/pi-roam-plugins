@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Context, SessionId } from "@earendil-works/pi-roam/v1";
 import type { SearchHit } from "@earendil-works/pi-roam/v1/search";
 import { clip, episodes, quote } from "./episodes.ts";
+import { clues, discover, type Batch } from "./discovery.ts";
 import type { Anchor, Reader } from "./history.ts";
 import type { Explore, Result } from "./recall.ts";
 
@@ -57,28 +58,43 @@ export class Grants {
     if (!grant || !valid()) return empty("off");
     const anchor = "ref" in request ? grant.refs.get(request.ref) : undefined;
     if ("ref" in request && !anchor) return empty("invalid");
-    const words = request.query?.match(/[\p{L}\p{N}]+/gu) ?? [];
-    if (!("mode" in request) || request.mode === "related") {
-      if (Array.from(words.join("")).length < 3 || (request.query?.length ?? 0) > 120)
-        return empty("invalid");
-    }
-    if (!grant.attempts || !grant.remaining || grant.busy) return empty("limited");
-    grant.attempts--;
+    const query = request.query?.trim() ?? "";
+    const searching = !("mode" in request) || request.mode === "related";
+    const terms = searching ? clues(query) : [];
+    if (searching && (!terms.length || query.length > 120)) return empty("invalid");
+    if ("mode" in request && request.mode === "passage" && Array.from(query).length < 3)
+      return empty("invalid");
+    const calls = Math.max(1, terms.length);
+    if (grant.attempts < calls || !grant.remaining || grant.busy) return empty("limited");
+    grant.attempts -= calls;
     grant.busy = true;
     try {
       let reminders: string[];
       if (anchor && "mode" in request && request.mode !== "related") {
         reminders = await grant.reader(anchor, request, ctx);
       } else {
-        const hits = await grant.search(words.join(" "), ctx);
-        if (!valid()) return empty("off");
-        const groups = episodes(hits.filter((h) => h.session !== session && h.session !== anchor?.session));
-        const fresh = groups.filter((group) =>
+        const batches: Batch[] = [];
+        for (const clue of terms) {
+          const hits = await grant.search(clue, ctx);
+          if (!valid()) return empty("off");
+          batches.push({
+            clue,
+            hits: hits.filter((h) => h.session !== session && h.session !== anchor?.session),
+          });
+        }
+        const multi = batches.length > 1;
+        const leads = multi
+          ? discover(batches)
+          : episodes(batches[0]!.hits).map((group) => ({ group, matched: [] as string[] }));
+        const fresh = leads.filter(({ group }) =>
           group.some((h) => !grant.issued.has(JSON.stringify([h.session, h.conversation, h.entry]))),
         );
-        reminders = [...new Set([...fresh, ...groups])].slice(0, 3).map((group) =>
+        const ordered = [...new Set([...fresh, ...leads])];
+
+        reminders = ordered.slice(0, 3).map(({ group, matched }) =>
           quote({
             historical: true,
+            ...(multi ? { matched } : {}),
             title: clip(group[0]!.place.title, 80),
             session: group[0]!.session,
             conversation: group[0]!.conversation,
@@ -87,7 +103,7 @@ export class Grants {
               entry: h.entry,
               role: h.role,
               at: h.messageAt,
-              excerpt: clip(h.snippet, 320),
+              excerpt: clip(h.snippet, multi ? 140 : 320),
             })),
           }),
         );

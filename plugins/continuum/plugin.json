@@ -1,7 +1,7 @@
 {
   "name": "local.continuum",
   "title": "Continuum",
-  "version": "0.3.0",
-  "description": "Search and explore historical messages with source links and per-session owner consent.",
+  "version": "0.4.0",
+  "description": "Find past conversations from several clues and read relevant passages with source links.",
   "requires": ["pi.sessions", "pi.harness", "pi.search", "pi.transcript"]
 }

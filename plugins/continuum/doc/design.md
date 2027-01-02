@@ -30,3 +30,7 @@ Imagine a team postponed local processing because the smallest usable model was 
 Other associations can follow an analogy, cause, contradiction, repeated pattern or change over time. Serendipity is useful when an unexpected connection changes what we can do. Most turns need none. Distinguish **retention** (what survives), **accessibility** (who may retrieve it), **salience** (what matters now) and **expression** (what is worth saying aloud).
 
 Remember the human; preserve independent judgment. An inferred preference should invite correction, not become a permanent instruction. A fresh perspective must remain possible. A future inspection view should answer: What do you think you know? Why? Which part did I actually confirm? What changed? How do I exclude or forget it?
+
+## Discovery before interpretation
+
+A person may remember a question and an answer in different words. Search for both clues independently and show why the messages surfaced together. Keep the distinction between proximity, a meaningful connection and independent corroboration. A focused passage can locate an idea, but check for later corrections and distinguish proposals from decisions. For claims about implementation, inspect the product itself.

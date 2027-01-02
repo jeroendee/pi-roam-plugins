@@ -102,8 +102,22 @@ test("read and cite another worker's text, sample context and deny stale referen
     assert.fail("Source worker did not go idle");
   }
   await waitForIdle();
+  const leads = await tool("search", { query: "indigo | adjacent" });
+  const lead = JSON.parse(leads.reminders[0]);
+  assert.deepEqual(lead.matched, ["indigo", "adjacent"]);
+  assert.equal(lead.matches.length, 2);
+  const found = await explore("passage", { query: "DECISION" });
+  assert.equal(found.matchAt, full.indexOf("decision"));
+  assert.equal(found.text, full.slice(found.offset));
+  assert.equal((await explore("passage", { query: "missing" })).found, false);
   const first = await explore("read");
-  assert.equal(first.text + (await explore("read", { offset: first.next })).text, full);
+
+  const second = await explore("read", { offset: first.next });
+  assert.equal(first.text + second.text, full);
+  const size = (value) => JSON.stringify(value).length;
+  const pages = size(first) + size(second);
+  t.diagnostic(`Serialized reminders: pages ${pages}, passage ${size(found)} UTF-16 units`);
+  assert.ok(size(found) < pages / 8);
   const citation = await explore("cite");
   assert.equal(citation.href, `/at/w/${session}/-/~c/1/~entry/${entry}?app=pi.coding.app`);
   assert.match(JSON.stringify(await explore("around")), /adjacent reply/);
@@ -118,6 +132,15 @@ test("read and cite another worker's text, sample context and deny stale referen
   if (page) {
     await page.open(citation.href);
     await page.browser.wait(`document.body.innerText.includes("Indigo compass")`);
+    assert.deepEqual(page.browser.errors, []);
+    await page.browser.evaluate(
+      `Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim()==='Recall').click()`,
+    );
+    await page.browser.wait(`!!document.querySelector('dialog[open] input[type=search]')`);
+    await page.browser.evaluate(
+      `(()=>{const input=document.querySelector('dialog[open] input[type=search]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'indigo | adjacent');input.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+    );
+    await page.browser.wait(`document.body.innerText.includes('2 of 2 clues')`);
     assert.deepEqual(page.browser.errors, []);
     await page.open("/");
     await waitForIdle();

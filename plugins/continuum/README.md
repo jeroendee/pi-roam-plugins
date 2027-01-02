@@ -19,15 +19,15 @@ Register only once. This version uses Pi Roam's proposed `/v1/search` contract. 
 3. Compare the preview with **Open original**. The excerpt may omit context or the correction. Closing the dialog should leave the draft alone.
 4. Choose **Insert into draft**. Check the source IDs, title, quotes and destination audience. Edit or discard the draft before sending. A sent message is a new copy, potentially visible to other people and the model provider. Deleting the source does not retract that copy.
 
-Results cover up to 30 indexed matches across sessions you can read, potentially including the current session. An idle worker can restart for a read. Archiving retains indexed text but blocks ordinary search and reading on Pi Roam 1.12. Restore an archived session yourself to make it accessible again. User and assistant text is not a full record of tools or evidence. No results does not mean no discussion.
+Results cover up to 30 indexed matches per clue across sessions you can read, potentially including the current session. An idle worker can restart for a read. Archiving retains indexed text but blocks ordinary search and reading on Pi Roam 1.12. Restore an archived session yourself to make it accessible again. User and assistant text is not a full record of tools or evidence. No results does not mean no discussion.
 
-## Agent recall (0.3)
+## Agent recall (0.4)
 
 In a trusted **destination** session open **Recall → Enable agent recall for this session** as the Pi owner. Close the dialog, not the session. **Recall · Agent on** marks the grant. Ask a historical question, for example “Why did we defer the violet lighthouse move?” The agent can choose its own searches without another click. This is a tool, not automatic injection or guaranteed recall. The agent can use `local__continuum__memory__search` in Code Mode.
 
 This permits reading original message text in bounded pages from **all sessions you can read**, not just the current project or your own messages. Use only in private sessions with a trusted agent and model provider. A malicious instruction can induce an unwanted search. Tool output may be retained and visible to session readers. There is no per-source exclusion list. The tool is offered to top-level conversations, not subagents; the underlying permission covers the session worker.
 
-Use **Recall → Turn off agent recall** to revoke immediately. Closing the dialog alone keeps the grant. The permission is held by the composer, not saved as a preference. Leaving the session can turn it off when the last owner view releases its reference; another tab may keep it alive. Recheck after reconnect or restart. Turning off cannot retract earlier results. Each activation allows up to 48,000 UTF-16 units of serialized results and 60 attempts, one at a time. To renew, turn off and on again.
+Use **Recall → Turn off agent recall** to revoke immediately. Closing the dialog alone keeps the grant. The permission is held by the composer, not saved as a preference. Leaving the session can turn it off when the last owner view releases its reference; another tab may keep it alive. Recheck after reconnect or restart. Turning off cannot retract earlier results. Each activation allows up to 48,000 UTF-16 units of serialized results and 60 attempts, one per clue or exploration read, one at a time. To renew, turn off and on again.
 
 ### Historical exploration
 
@@ -50,3 +50,9 @@ PI_ROAM_BROWSER_TESTS=1 node --import @earendil-works/pi-roam/v1/testing/registe
 ```
 
 The scripted model tests the actual worker and delegated search across synthetic sessions, not model judgment. Chromium checks the owner switch and follows a citation to a real source message.
+
+## Discovery (0.4)
+
+Remember the subject but not the exact message? Try `lighthouse | downtime` in Recall. Unlike `lighthouse downtime`, this can find a question about a lighthouse followed by an answer about downtime. Look for **2 of 2 clues**. Separate up to three clues with `|`, with at least three letters or digits each. A partial match is still a lead. Proximity does not prove a connection.
+
+Agents can use the same syntax (120 characters total). For long messages, ask the agent to find a passage around a particular phrase before reading whole pages. Verify the surrounding context before treating a quote as a decision. No automatic searches run in the background.

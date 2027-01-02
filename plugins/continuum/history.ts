@@ -4,6 +4,7 @@ import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import type { SearchHit } from "@earendil-works/pi-roam/v1/search";
 import type { Explore } from "./recall.ts";
+import { passage } from "./discovery.ts";
 import { clip, quote } from "./episodes.ts";
 
 export type Anchor = Pick<SearchHit, "session" | "conversation" | "entry" | "role" | "messageAt">;
@@ -80,6 +81,12 @@ export async function inspect(anchor: Anchor, request: Explore, ctx: Ctx<PiRoamP
         messages: [...earlier.slice(-3), ...later.filter((row) => row.entry > entry).slice(0, 2)].map(
           excerpt,
         ),
+      };
+    } else if (request.mode === "passage") {
+      content = {
+        role: focus.role,
+        at: focus.at,
+        ...passage(focus.text, request.query!.trim(), request.offset ?? 0),
       };
     } else if (request.mode === "cite") {
       content = { role: focus.role, at: focus.at };

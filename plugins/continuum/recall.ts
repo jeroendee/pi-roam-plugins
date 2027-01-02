@@ -25,7 +25,7 @@ export const Permission = continuumPlugin.remote("exploration-permission", {
 export const Query = obj({ query: str({ min: 3, max: 120 }) });
 export const Explore = obj({
   ref: str({ min: 1, max: 64 }),
-  mode: oneOf("read", "around", "session", "related", "cite"),
+  mode: oneOf("read", "passage", "around", "session", "related", "cite"),
   offset: opt(int({ min: 0, max: 2000000 })),
   query: opt(str({ min: 3, max: 120 })),
 });
@@ -36,7 +36,7 @@ export const Result = obj({
   remaining: opt(int({ min: 0 })),
 });
 export type Result = Static<typeof Result>;
-export const Recall = continuumPlugin.remote("exploration", {
+export const Recall = continuumPlugin.remote("discovery", {
   version: 1,
   params: {},
   hostAddress: () => Server(),
