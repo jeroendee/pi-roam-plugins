@@ -106,6 +106,14 @@ test("read and cite another worker's text, sample context and deny stale referen
   const lead = JSON.parse(leads.reminders[0]);
   assert.deepEqual(lead.matched, ["indigo", "adjacent"]);
   assert.equal(lead.matches.length, 2);
+  const compact = await tool("search", { query: "indigo | adjacent", format: "hint" });
+  const hint = JSON.parse(compact.reminders[0]);
+  assert.equal(hint.clues, 2);
+  assert.equal(hint.matches[0].ref, ref);
+  assert.ok(JSON.stringify(compact).length < JSON.stringify(leads).length);
+  t.diagnostic(
+    `Two real indexed synthetic messages: full ${JSON.stringify(leads).length}, hint ${JSON.stringify(compact).length} UTF-16 units`,
+  );
   const found = await explore("passage", { query: "DECISION" });
   assert.equal(found.matchAt, full.indexOf("decision"));
   assert.equal(found.text, full.slice(found.offset));

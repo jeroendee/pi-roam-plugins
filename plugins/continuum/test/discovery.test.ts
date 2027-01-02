@@ -93,7 +93,7 @@ test("charge each distinct clue, refuse partial searches, exclude current sessio
   assert.equal(calls, 59);
   assert.equal((await ask("one")).status, "ready");
 });
-test("slide across boundaries and do not starve unseen single-clue leads", async () => {
+test("slide across boundaries; explicit fresh ordering surfaces unseen single-clue leads", async () => {
   const first = discover([
     { clue: "one", hits: [hit("a", 1), hit("a", 2, 19)] },
     { clue: "two", hits: [hit("a", 3, 21)] },
@@ -112,5 +112,7 @@ test("slide across boundaries and do not starve unseen single-clue leads", async
   );
   const ask = () => g.lookup("target", { query: "one|two" }, {});
   assert.equal((await ask()).reminders.length, 3);
-  assert.equal(JSON.parse((await ask()).reminders[0]).session, "d");
+  assert.ok((await ask()).reminders.every((item) => JSON.parse(item).matched.length === 2));
+  const fresh = await g.lookup("target", { query: "one|two", order: "fresh" }, {});
+  assert.equal(JSON.parse(fresh.reminders[0]).session, "d");
 });

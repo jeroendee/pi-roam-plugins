@@ -4,7 +4,7 @@ import type { SearchHit } from "@earendil-works/pi-roam/v1/search";
 import { clip, episodes, quote } from "./episodes.ts";
 import { clues, discover, type Batch } from "./discovery.ts";
 import type { Anchor, Reader } from "./history.ts";
-import type { Explore, Result } from "./recall.ts";
+import type { Explore, Query, Result } from "./recall.ts";
 
 type Search = (query: string, context: Context) => Promise<readonly SearchHit[]>;
 type Budget = { attempts: number; remaining: number; busy: boolean; until: number };
@@ -24,14 +24,13 @@ type Grant = {
 const empty = (status: Result["status"]): Result => ({ status, reminders: [] });
 
 // Only retain coordinates, not transcripts. Handles are stable within this activation.
-function handle(grant: Grant, hit: SearchHit) {
+function handle(grant: Grant, hit: SearchHit, pending: Map<string, { ref: string; anchor: Anchor }>) {
   const { session, conversation, entry, role, messageAt } = hit;
   const key = JSON.stringify([session, conversation, entry]);
   const existing = grant.issued.get(key);
   if (existing) return existing;
   const ref = randomUUID();
-  grant.issued.set(key, ref);
-  grant.refs.set(ref, { session, conversation, entry, role, messageAt });
+  pending.set(key, { ref, anchor: { session, conversation, entry, role, messageAt } });
   return ref;
 }
 
@@ -75,7 +74,7 @@ export class Grants {
 
   async lookup(
     session: SessionId,
-    request: { query: string } | Explore,
+    request: Query | Explore,
     ctx: Context,
     person?: PersonId,
   ): Promise<Result> {
@@ -101,6 +100,7 @@ export class Grants {
     quota.attempts -= calls;
     quota.busy = true;
     try {
+      const pending = new Map<string, { ref: string; anchor: Anchor }>();
       let reminders: string[];
       if (anchor && "mode" in request && request.mode !== "related") {
         reminders = await grant.reader(anchor, request, ctx);
@@ -118,32 +118,60 @@ export class Grants {
         const leads = multi
           ? discover(batches)
           : episodes(batches[0]!.hits).map((group) => ({ group, matched: [] as string[] }));
-        const fresh = leads.filter(({ group }) =>
-          group.some((h) => !grant.issued.has(JSON.stringify([h.session, h.conversation, h.entry]))),
-        );
-        const ordered = [...new Set([...fresh, ...leads])];
-
-        reminders = ordered.slice(0, 3).map(({ group, matched }) =>
-          quote({
-            historical: true,
-            ...(multi ? { matched } : {}),
-            title: clip(group[0]!.place.title, 80),
-            session: group[0]!.session,
-            conversation: group[0]!.conversation,
-            matches: group.map((h) => ({
-              ref: handle(grant, h),
+        const hint = request.format === "hint";
+        const preferFresh = request.order === "fresh";
+        // Stable ties retain the native rank and time order. Repetition must
+        // not bury a multi-clue lead beneath incidental one-clue matches.
+        const ranked = leads.map((lead) => ({
+          ...lead,
+          unseen: Number(
+            lead.group.some((h) => !grant.issued.has(JSON.stringify([h.session, h.conversation, h.entry]))),
+          ),
+        }));
+        ranked.sort((a, b) => {
+          const coverage = b.matched.length - a.matched.length;
+          const novelty = b.unseen - a.unseen;
+          return preferFresh ? novelty || coverage : coverage || novelty;
+        });
+        reminders = ranked.slice(0, 3).map(({ group, matched }) => {
+          const first = group[0]!;
+          const matches = group.map((h) => {
+            const ref = handle(grant, h, pending);
+            if (hint) return { ref, role: h.role, excerpt: clip(h.snippet, 64) };
+            return {
+              ref,
               entry: h.entry,
               role: h.role,
               origin: h.role === "user" ? "owner input" : "assistant in owner context",
               at: h.messageAt,
               excerpt: clip(h.snippet, multi ? 140 : 320),
-            })),
-          }),
-        );
+            };
+          });
+          if (hint)
+            return quote({
+              historical: true,
+              title: clip(first.place.title, 40),
+              ...(multi ? { clues: matched.length } : {}),
+              matches,
+            });
+          return quote({
+            historical: true,
+            ...(multi ? { matched } : {}),
+            title: clip(first.place.title, 80),
+            session: first.session,
+            conversation: first.conversation,
+            matches,
+          });
+        });
       }
       if (!valid()) return empty("off");
       const cost = reminders.reduce((n, item) => n + item.length, 0);
       if (cost > quota.remaining) return empty("limited");
+      // A refused result must not influence future novelty or mint references.
+      for (const [key, { ref, anchor }] of pending) {
+        grant.issued.set(key, ref);
+        grant.refs.set(ref, anchor);
+      }
       quota.remaining -= cost;
       return { status: "ready", reminders, remaining: quota.remaining };
     } catch {

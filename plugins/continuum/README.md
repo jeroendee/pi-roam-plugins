@@ -66,3 +66,9 @@ The scripted model tests the actual worker and delegated search across synthetic
 Remember the subject but not the exact message? Try `lighthouse | downtime` in Recall. Unlike `lighthouse downtime`, this can find a question about a lighthouse followed by an answer about downtime. Look for **2 of 2 clues**. Separate up to three clues with `|`, with at least three letters or digits each. A partial match is still a lead. Proximity does not prove a connection.
 
 Agents can use the same syntax (120 characters total). For long messages, ask the agent to find a passage around a particular phrase before reading whole pages. Verify the surrounding context before treating a quote as a decision. No automatic searches run in the background.
+
+## Memory awareness (0.6)
+
+When both Code Mode and the search tool are available, a short, fixed prompt section asks the model to consider earlier decisions, corrections and analogous work if they could change the answer. It asks the model to skip self-contained tasks. The cue does not contain history, indicate that permission is live, or run searches. Model behavior varies. **Off** still blocks agent retrieval; it does not remove the generic tool guidance.
+
+An agent can request `format: "hint"` instead of full search results. Hints contain short historical excerpts and references, not conclusions. Use `explore` to check the original and look for corrections. With multiple clues, stronger coverage takes priority over unseen results. Use `order: "fresh"` to favor leads not yet shown in this activation. See [measurements and limitations](doc/engineering.md#06--memory-awareness).

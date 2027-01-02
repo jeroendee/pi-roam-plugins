@@ -30,8 +30,14 @@ export const Permission = continuumPlugin.remote("personal-permission", {
   state: { enabled: bool(), mode: Mode, paused: bool(), privateHere: bool() },
   methods: { change: method(obj({ enabled: bool() })), pause: method(obj({ paused: bool() })) },
 });
-export const Query = obj({ query: str({ min: 3, max: 120 }) });
+const Selection = {
+  format: opt(oneOf("full", "hint")),
+  order: opt(oneOf("relevance", "fresh")),
+};
+export const Query = obj({ query: str({ min: 3, max: 120 }), ...Selection });
+export type Query = Static<typeof Query>;
 export const Explore = obj({
+  ...Selection,
   ref: str({ min: 1, max: 64 }),
   mode: oneOf("read", "passage", "around", "session", "related", "cite"),
   offset: opt(int({ min: 0, max: 2000000 })),
@@ -44,7 +50,7 @@ export const Result = obj({
   remaining: opt(int({ min: 0 })),
 });
 export type Result = Static<typeof Result>;
-export const Recall = continuumPlugin.remote("personal-recall", {
+export const Recall = continuumPlugin.remote("awareness-recall", {
   version: 1,
   params: {},
   hostAddress: () => Server(),

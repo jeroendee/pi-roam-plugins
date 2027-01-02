@@ -20,7 +20,7 @@ Results distinguish ready, off, invalid, limited and unavailable. Revoking remov
 
 A search excerpt can identify an interesting statement without telling us whether the speaker later corrected it. Reading the original should cost more than finding a lead, but should not require exporting a transcript. Version 0.3 replaces the previous search-only permission with a new explicit grant. Nothing silently upgrades a reader.
 
-The owner-only object follows the destination agent’s share list. Entries for unrelated agents, other people or groups block delegation. Search results prioritize groups containing unseen entries. A repeated match retains the same opaque `ref` within the grant. References point at session, conversation, entry, timestamp and role, not stored message bodies. The agent cannot supply its own source coordinates. Revoke and re-enable deliberately invalidate all previous references.
+The owner-only object follows the destination agent’s share list. Entries for unrelated agents, other people or groups block delegation. In 0.3, search results prioritized groups containing unseen entries (see 0.6 for current ordering). A repeated match retains the same opaque `ref` within the grant. References point at session, conversation, entry, timestamp and role, not stored message bodies. The agent cannot supply its own source coordinates. Revoke and re-enable deliberately invalidate all previous references.
 
 ```js
 const found = await tools.local__continuum__memory__search({query: "violet lighthouse"});
@@ -58,7 +58,7 @@ Compare against ordinary search and a curated wiki on the same questions. Measur
 
 Search and related search accept up to three clues separated by `|`. For multi-clue queries, normalize to NFC, extract letter and digit runs, and deduplicate by lowercased word sets. Escape a separator as `\|` to keep the words together in one clue; punctuation itself is not indexed here. Each clue costs one attempt, reserved before dispatch. Run serial native queries with the original grant and recheck after each. No additional storage. Single-clue results retain the previous grouping. The ordinary person search without a bar still passes through unchanged.
 
-Slide a 20-minute window from every hit within the same session and conversation. Select the best native rank per clue; deduplicate representative entries. Rank windows by distinct clues, best rank and recency. Suppress overlapping representatives. This is bounded by 90 hits and can miss relevant evidence. Agents get at most three leads, prioritizing previously unseen representatives, with `matched` and excerpts capped at 140 code points plus an ellipsis. Neither the episode nor the clue count is a confidence score.
+Slide a 20-minute window from every hit within the same session and conversation. Select the best native rank per clue; deduplicate representative entries. Rank windows by distinct clues, best rank and recency. Suppress overlapping representatives. This is bounded by 90 hits and can miss relevant evidence. Version 0.4 returned at most three leads, prioritizing previously unseen representatives, with `matched` and excerpts capped at 140 code points plus an ellipsis. Neither the episode nor the clue count is a confidence score.
 
 `explore({ref,mode:"passage",query:"decision"})` reads the same authorized visible text as `read`. Find a case-insensitive literal string (trimmed, at least three code points) with roughly 260 UTF-16 units on each side. `offset` starts the excerpt, `matchAt` locates the match and `next` is the next non-overlapping occurrence or null. Pass `next` as the next offset. `found:false` is not a semantic search result. This reduces returned text, not the underlying cost of fetching the original.
 
@@ -73,3 +73,26 @@ For each clue, take up to 12 non-destination candidates from the first 30 index 
 Owner inputs require the exact harness input kind and owner ID. Infer assistant context from bounded chronological records, not just visible text: start at a known beginning or after a completed answer, follow matching tool calls and results without returning tool payloads, and block on foreign, ambiguous or unknown context. This is a conservative inference, not a proof of causal attribution. Nearby and bookend samples use the same filter. An assistant can still quote a source. Follow citations before drawing conclusions.
 
 Automatic quotas are shared across reattachments to the same destination in this server plugin instance, with one lookup at a time. A fixed hour starts on first automatic activation and renews on use after expiry. Reacquire references after expiry, revocation or restart. Manual retains its per-activation limits. These are disclosure limits, not token accounting or a global rate limit.
+
+## 0.6 — Memory awareness
+
+The worker renders a `memory-awareness` section when the resolved agent has Code Mode and callable search. It is static and conditional in wording: no permission checks, historical data or lookups during rendering. It can remain in model context even when recall is off. The tool guard and server still decide every lookup. In the scripted harness two successive requests each contained one effective cue (248 UTF-16 units including tags), not another copy each turn. This does not imply free provider context. Reload worker and server together: the internal remote name changed for the new request schema. No preference migration is required.
+
+```js
+const response = await tools.local__continuum__memory__search({
+  query: "export | nested fields", format: "hint", order: "relevance"
+});
+if (response.status !== "ready" || !response.reminders.length) return response.status;
+const {ref} = JSON.parse(response.reminders[0]).matches[0];
+return await tools.local__continuum__memory__explore({ref, mode:"around"});
+```
+
+Search and related search accept the same optional settings. Full results remain the default. Hints retain the historical flag, title (40 code points), matched clue count for multi-clue queries, and each role, opaque reference and excerpt (64 code points); clipped fields add an ellipsis. Hints omit coordinates and dates. An owner input may include quotations. Use the original before attribution. Both formats verify candidates identically. The serialized reminders still count against the same budget. Only disclosed handles count as seen, including those shown as hints.
+
+Default order is descending distinct clue count, then groups with unseen matches, then the previous deterministic order. `fresh` reverses the first two criteria. For a single clue both modes retain the earlier behavior. Neither is semantic ranking. The human dialog still uses its own unchanged presentation.
+
+### Evidence and limits
+
+`test/awareness.test.ts` compares fresh grants over identical synthetic sources. Six matches in three groups took 2,244 UTF-16 units for a JSON-serialized full tool reply and 1,231 for hints. Both made two clue lookups. `test/history.test.ts` used a real test index and two synthetic messages: 695 vs 381. These are examples, not predicted token savings. Shorter excerpts may cause more reads. No additional inference service or background scan runs.
+
+An exploratory model exercise used synthetic sources, not private transcripts. Independent agents received the same eight questions in a batch with no history, baseline guidance, awareness guidance or awareness plus abbreviated excerpts. File reads simulated lookup and original verification with a fixed result per case. All three history-enabled arms recovered five case-specific facts and reported skipping the three self-contained controls. Without history, answers could still be sensible but lacked those details. In four further pairs of single-question sessions the awareness cue coincided with one additional case-specific detail. Agents were not told the expected answers, but could see the retrieval affordance. This is a small, unblinded-to-tools simulation, not an end-to-end live recall benchmark. It neither isolates native prompt placement nor establishes a general quality gain. Evaluate actual search choices, missed corrections, latency, total cost and unsupported assertions on future consented cases.

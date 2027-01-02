@@ -40,3 +40,9 @@ A person may remember a question and an answer in different words. Search for bo
 A conversation can contain both human collaboration and application processing. Decide whether the current interaction may request a memory separately from whether a historical message belongs in that memory. Never infer either from a session title, a model name or the word “user”. Provenance identifies a sender, not endorsement or original authorship.
 
 Remember the owner's choice, not a transferable credential. Automatic removes a repeated permission step, not the distinction between an open private collaboration and a background job. Prefer omission to guessing when a sender cannot be identified. The person can still inspect the broader index and deliberately share evidence. Delegated research may be valuable but is not automatically admitted by this release.
+
+## Awareness before recall
+
+A reminder can change a decision without repeating a past conversation. The first experiment asks the active model to decide whether prior experience could matter. A compact lead helps it decide what to inspect; a source check is still necessary before relying on a detail. Generic awareness is not evidence that relevant history exists. If evidence is unavailable, say so rather than inventing continuity.
+
+Keep relevance and novelty separate. Looking up a decision twice should not demote a strong match below an unrelated one just because the latter is new. Conversely, someone exploring alternatives may explicitly prefer new leads. Clue coverage is a lexical proxy, not a measure of truth, importance or semantic similarity.
