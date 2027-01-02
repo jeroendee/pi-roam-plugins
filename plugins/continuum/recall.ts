@@ -24,11 +24,11 @@ export const MemoryMode = continuumPlugin.preference<Mode>("memory-mode", {
   default: "manual",
 });
 export const Permission = continuumPlugin.remote("observed-permission", {
-  version: 1,
+  version: 2,
   params: { session: SessionId },
   hostAddress: () => Server(),
   admission: obj({ thing: ThingId }),
-  state: { enabled: bool(), mode: Mode, paused: bool(), privateHere: bool(), activity: Recent },
+  state: { enabled: bool(), mode: Mode, paused: bool(), privateHere: bool(), activity: Recent, total: int({ min: 0 }), busy: bool() },
   methods: { change: method(obj({ enabled: bool() })), pause: method(obj({ paused: bool() })) },
 });
 const Selection = {

@@ -27,7 +27,11 @@ test("owner can enable and disable recall in the composer", { skip: BROWSER_SKIP
     await browser.wait(`!!${selector}`);
     await browser.evaluate(`${selector}.click()`);
   }
-  await press("Recall");
+  const brain = `document.querySelector('button[data-continuum-recall]')`;
+  await browser.wait(`!!${brain}`);
+  await browser.wait(`!!${brain}?.closest('span')?.nextElementSibling?.matches('[data-coding-here]')`);
+  assert.ok(await browser.evaluate(`!${brain}.querySelector('b') && ${brain}.offsetWidth >= 32`));
+  await browser.evaluate(`${brain}.click()`);
   await press("Enable agent recall for this session");
   await press("Turn off agent recall");
   await browser.wait(`document.body.innerText.includes('Enable agent recall for this session')`);
@@ -37,13 +41,13 @@ test("owner can enable and disable recall in the composer", { skip: BROWSER_SKIP
     );
   }
   await choose("automatic");
-  await browser.wait(`document.body.innerText.includes('Recall · Agent on')`);
+  await browser.wait(`${brain}.title.includes('Recall · Agent on')`);
   await press("Pause in this session");
-  await browser.wait(`document.body.innerText.includes('Recall · Paused')`);
+  await browser.wait(`${brain}.title.includes('Recall · Paused')`);
   await press("Resume in this session");
-  await browser.wait(`document.body.innerText.includes('Recall · Agent on')`);
+  await browser.wait(`${brain}.title.includes('Recall · Agent on')`);
   await choose("off");
-  await browser.wait(`!document.body.innerText.includes('Recall · Agent on')`);
+  await browser.wait(`!${brain}.title.includes('Recall · Agent on')`);
   await press("Close");
   await page.open(`/w/${pi}/${id}?app=pi.coding.app&modal=pi.chrome.me/preferences`);
   await browser.wait(

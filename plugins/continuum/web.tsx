@@ -1,8 +1,9 @@
+import { RecallButton, RecallPlacement } from "./recall-button.tsx";
 import { ActivityView } from "./activity-view.tsx";
 import { Button } from "@earendil-works/elanor-react";
 import { Translations, defineFacet, QUERY_MAX, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
-import { useAction, useComponent, useHeld } from "@earendil-works/pi-roam/v1/web";
+import { createPortal, useAction, useComponent, useHeld } from "@earendil-works/pi-roam/v1/web";
 import {
   composerPart,
   type ComposerButtonProps,
@@ -149,12 +150,14 @@ function ModePicker(props: PreferenceControlProps) {
   const [mode, setMode] = usePreference(MemoryMode);
   return <PreferenceChoice<Mode> {...props} value={mode} options={choices} onPick={setMode} />;
 }
-const fields = ["enabled", "mode", "paused", "privateHere", "activity"] as const;
+const fields = ["enabled", "mode", "paused", "privateHere", "activity", "busy", "total"] as const;
 function Recall({ insert, focus, where }: ComposerButtonProps) {
   const permission = useHeld(Permission, where.session ? { session: where.session } : undefined, fields);
   const access = permission.kind === "ready" ? permission.held : undefined;
   const action = useAction(access);
   const enabled = access?.data.enabled === true;
+  const active = enabled && access?.data.privateHere === true;
+  const total = active ? access.data.total : 0;
   const rows = access?.data.activity;
   const activity = enabled && access?.data.privateHere ? (rows ?? []) : [];
   const [, setMode] = usePreference(MemoryMode);
@@ -169,24 +172,19 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
   }
   return (
     <>
-      <Button
-        type="button"
-        density="compact"
-        hierarchy="secondary"
-        onClick={() => {
-          dialog.current?.showModal();
-          dialog.current?.querySelector("input")?.focus();
-        }}
-      >
-        {activity.length
-          ? `Recall · Agent on · ${activity.length} recent ${activity.length === 1 ? "lookup" : "lookups"}`
-          : enabled
-            ? "Recall · Agent on"
-            : paused
-              ? "Recall · Paused"
-              : "Recall"}
-      </Button>
-      <dialog
+      <RecallPlacement>
+        <RecallButton
+          active={active}
+          paused={!!paused}
+          total={total}
+          busy={active && access.data.busy}
+          open={() => {
+            dialog.current?.showModal();
+            dialog.current?.querySelector("input")?.focus();
+          }}
+        />
+      </RecallPlacement>
+      {createPortal(<dialog
         ref={dialog}
         aria-label="Continuum"
         onClose={() => setQuery("")}
@@ -214,6 +212,7 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
             Close
           </Button>
         </div>
+        {active && <p>{total} agent {total === 1 ? "lookup" : "lookups"} this activation</p>}
         {activity.length > 0 && <ActivityView rows={activity} />}
         {access && (
           <div style={{ marginBlock: 12, whiteSpace: "normal" }}>
@@ -314,7 +313,7 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
           Connect clues across messages with <strong>|</strong> — for example, <em>lighthouse | downtime</em>.
         </p>
         {query.trim() && <Results key={query.trim()} query={query.trim()} insert={add} />}
-      </dialog>
+      </dialog>, document.body)}
     </>
   );
 }

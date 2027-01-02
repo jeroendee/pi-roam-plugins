@@ -15,7 +15,7 @@ Register only once. This version uses Pi Roam's proposed `/v1/search` contract. 
 ## Try it
 
 1. In a private test session, send a distinctive phrase such as `violet lighthouse`. Later send a correction. You can leave the session, but do not archive it.
-2. In another private session, choose **Recall** below the composer. Enter the phrase. Search runs after you pause typing.
+2. In another private session, click the **Recall** brain beside Share above the composer (below the field in other layouts). Enter the phrase. Search runs after you pause typing.
 3. Compare the preview with **Open original**. The excerpt may omit context or the correction. Closing the dialog should leave the draft alone.
 4. Choose **Insert into draft**. Check the source IDs, title, quotes and destination audience. Edit or discard the draft before sending. A sent message is a new copy, potentially visible to other people and the model provider. Deleting the source does not retract that copy.
 
@@ -31,7 +31,7 @@ Open **Recall → Agent recall · all sessions** or **Your preferences → Conti
 | **Automatic** | Eligible private sessions with a live owner composer can activate without another click. **Pause in this session** persists across reconnects and restarts until you resume. The pause applies to Automatic only. |
 | **Off** | Stop new agent lookups across sessions. You can still search and insert excerpts yourself. |
 
-**Recall · Agent on** means a grant is live, not that any memory has been read. Closing the dialog does not revoke it. Another tab can keep it live. Automatic remembers a choice, not a credential. It does not enable unattended offline jobs, inject history, or guarantee that a model will search. After a reload, wait for the indicator before asking.
+A **green brain** means a grant is live, not that any memory has been read. Closing the dialog does not revoke it. Another tab can keep it live. Automatic remembers a choice, not a credential. It does not enable unattended offline jobs, inject history, or guarantee that a model will search. After a reload, wait for the indicator before asking.
 
 The agent tools check for direct owner input. Plugin-led or mixed runs, other people and delegated agents do not qualify. Agent search checks original messages across readable projects. It returns eligible owner inputs and assistant replies in identifiable owner turns. It can miss older replies, long tool sequences or ambiguous histories. Your own search in the dialog still uses Pi's broader index and may include automated messages. A technically identified sender is not necessarily the author of quoted text.
 
@@ -75,6 +75,6 @@ An agent can request `format: "hint"` instead of full search results. Hints cont
 
 ## See what the agent looked up (0.7)
 
-When **Recall · Agent on** shows a count, open **Recall → Recent agent lookups**. The count covers the last ten successful server calls in this session's current activation, including searches with no matches. Expand the list to inspect sources by message number. A search returns leads; a message page, passage or sample returns source text. A citation check does not return the message body. None proves the model used the result.
+The brain pulses during agent lookups. Its badge counts successful calls during this activation, including searches with no matches. Zero hides the badge; above 999 it shows **999+**. Hover or open **Recall** for the exact total. **Recent agent lookups** lists only the last ten calls. Both reset when the activation ends. Expand the list to inspect sources by message number. A search returns leads; a message page, passage or sample returns source text. A citation check does not return the message body. None proves the model used the result.
 
 Only the owner sees this list. It keeps temporary metadata (including abbreviated session titles and source coordinates), not queries or message bodies. Pause or disable agent recall to clear it. Closing the dialog does not clear it. Searching the dialog yourself does not add activity.

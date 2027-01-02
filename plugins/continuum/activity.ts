@@ -25,3 +25,7 @@ export const Recent = arr(Activity, { max: LIMIT });
 export function recent(previous: Activity[], event: Activity) {
   return [event, ...previous.slice(0, LIMIT - 1)];
 }
+
+export function badgeText(total: number) {
+  return total === 0 ? "" : total > 999 ? "999+" : String(total);
+}

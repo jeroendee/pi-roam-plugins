@@ -1,7 +1,7 @@
 {
   "name": "local.continuum",
   "title": "Continuum",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Recall shared experience across private sessions, manually or automatically, with links to the original messages.",
   "requires": ["pi.preferences", "pi.sessions", "pi.harness", "pi.search", "pi.transcript"]
 }

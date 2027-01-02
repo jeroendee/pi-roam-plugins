@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Grants } from "../grant.ts";
-import { recent } from "../activity.ts";
+import { recent, badgeText } from "../activity.ts";
 
 const hit = {
   session: "source",
@@ -75,4 +75,20 @@ test("revoked, unavailable and over-budget responses cannot publish activity", a
   const ref = JSON.parse((await ask({ query: "test" })).reminders[0]).matches[0].ref;
   assert.equal((await ask({ mode: "read", ref })).status, "limited");
   assert.equal(events.length, 1);
+});
+
+test("only badge display is capped", () => {
+  assert.deepEqual([0, 1, 123, 999, 1000, 9999].map(badgeText), ["", "1", "123", "999", "999+", "999+"]);
+});
+
+test("progress brackets admitted lookups, including failures", async () => {
+  const grants = new Grants();
+  const events = [];
+  grants.enable("target", async (q) => {
+    assert.equal(events.at(-1), true);
+    if (q === "fail") throw Error();
+    return [];
+  }, () => true, async () => [], "owner", false, () => events.push("count"), busy => events.push(busy));
+  for (const query of ["!", "empty", "fail"]) await grants.lookup("target", { query }, {}, "owner");
+  assert.deepEqual(events, [true, "count", false, true, false]);
 });

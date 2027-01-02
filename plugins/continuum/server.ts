@@ -40,6 +40,8 @@ export default defineFacet((host, scope) => {
         !alone || (choice === "automatic" && blocked) ? "off" : choice,
       );
       const enabled = self.writable(false);
+      const busy = self.writable(false);
+      const total = self.writable(0);
       const activity = self.writable<Activity[]>([]);
       const available = self.writable(false);
       self.on(privateHere, ({ value }) => {
@@ -53,6 +55,8 @@ export default defineFacet((host, scope) => {
         activeMode = undefined;
         enabled.set(false);
         activity.set([]);
+        total.set(0);
+        busy.set(false);
       }
       self.open(
         async () => null,
@@ -89,7 +93,12 @@ export default defineFacet((host, scope) => {
           person,
           choice === "automatic",
           (event) => {
-            if (valid()) activity.set(recent(activity.value, event));
+            if (!valid()) return;
+            activity.set(recent(activity.value, event));
+            total.set(total.value + 1);
+          },
+          (running) => {
+            if (current) busy.set(running);
           },
         );
         revoke = () => {
@@ -105,6 +114,8 @@ export default defineFacet((host, scope) => {
         else if (choice !== activeMode) stop();
       });
       return {
+        busy: self.derive([busy], ([running]) => running),
+        total: self.derive([total], ([count]) => count),
         activity: self.derive([activity, enabled], ([rows, on]) => (on ? rows : [])),
         enabled: self.derive([enabled], ([on]) => on),
         mode,

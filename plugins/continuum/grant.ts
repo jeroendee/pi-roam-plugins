@@ -17,6 +17,7 @@ type Grant = {
   live: () => boolean;
   reader: Reader;
   observe?: (event: Activity) => void;
+  progress?: (busy: boolean) => void;
   owner?: PersonId;
   budget: Budget;
   automatic: boolean;
@@ -52,6 +53,7 @@ export class Grants {
     owner?: PersonId,
     automatic = false,
     observe?: (event: Activity) => void,
+    progress?: (busy: boolean) => void,
   ) {
     if (this.active.has(session)) throw new Error("Another owner is already sharing search here.");
     const now = this.clock();
@@ -64,6 +66,7 @@ export class Grants {
       live,
       reader,
       observe,
+      progress,
       owner,
       budget: quota,
       automatic,
@@ -106,6 +109,7 @@ export class Grants {
     const started = performance.now();
     const sources: Source[] = [];
     try {
+      grant.progress?.(true);
       const pending = new Map<string, { ref: string; anchor: Anchor }>();
       let reminders: string[];
       if (anchor && "mode" in request && request.mode !== "related") {
@@ -210,6 +214,7 @@ export class Grants {
       return empty(valid() ? "unavailable" : "off");
     } finally {
       quota.busy = false;
+      if (this.active.get(session) === grant) grant.progress?.(false);
     }
   }
 }

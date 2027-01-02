@@ -151,10 +151,20 @@ test("read and cite another worker's text, sample context and deny stale referen
   if (page) {
     await page.open(`/w/${pi}/${target.session}?app=pi.coding.app`);
     const browser = page.browser;
-    await browser.wait(`document.body.innerText.includes('Recall · Agent on · 10 recent lookups')`);
-    await browser.evaluate(
-      `Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim()==='Recall · Agent on · 10 recent lookups').click()`,
-    );
+    const count = permission.total.value;
+    assert.ok(count > 10);
+    const brain = `document.querySelector('button[data-continuum-recall]')`;
+    await browser.wait(`${brain}?.querySelector('b')?.textContent === '${count}'`);
+    assert.ok(await browser.evaluate(`!${brain}.querySelector('i')`));
+    await browser.evaluate(`new MutationObserver((changes, observer) => {
+      const ring = ${brain}.querySelector('i');
+      if (ring) { window.recallPulse = getComputedStyle(ring).animationName; observer.disconnect(); }
+    }).observe(${brain}, {subtree:true, childList:true})`);
+    await tool("search", { query: "indigo compass" });
+    await browser.wait(`matchMedia('(prefers-reduced-motion: reduce)').matches ? window.recallPulse === 'none' : window.recallPulse?.includes('continuum-pulse')`);
+    await browser.wait(`!${brain}.querySelector('i')`);
+    await browser.evaluate(`${brain}.click()`);
+    await browser.wait(`document.body.innerText.includes('${count + 1} agent lookups this activation')`);
     await browser.wait(`!!document.querySelector('dialog[open] details summary')`);
     await browser.evaluate(`document.querySelector('dialog[open] details summary').click()`);
     await browser.wait(`document.querySelector('dialog[open] details').innerText.includes('Passage')`);
@@ -167,6 +177,7 @@ test("read and cite another worker's text, sample context and deny stale referen
   }
   await permission.change({ enabled: false }, ctx);
   await waitForActivity(0);
+  assert.equal(permission.total.value, 0);
   if (page) {
     await page.browser.wait(`!document.querySelector('dialog[open] details')`);
     await page.open("/");
@@ -181,7 +192,7 @@ test("read and cite another worker's text, sample context and deny stale referen
     await page.browser.wait(`document.body.innerText.includes("Indigo compass")`);
     assert.deepEqual(page.browser.errors, []);
     await page.browser.evaluate(
-      `Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim()==='Recall').click()`,
+      `document.querySelector('button[data-continuum-recall]').click()`,
     );
     await page.browser.wait(`!!document.querySelector('dialog[open] input[type=search]')`);
     await page.browser.evaluate(
@@ -207,6 +218,7 @@ test("read and cite another worker's text, sample context and deny stale referen
   await person(server, { name: "Other", in: [target.workspace] }, ctx);
   assert.equal((await tool("search", { query: "indigo compass" })).status, "off");
   await waitForActivity(0);
+  assert.equal(permission.total.value, 0);
   permission.release();
 });
 
