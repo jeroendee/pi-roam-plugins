@@ -14,12 +14,12 @@ The desktop window uses the same editor and server as the browser. It needs a co
 
 ## Color theme
 
-Select **Light**, **Dark** or **Auto** at the top of Journal. **Auto** is the default. It follows changes to the device color scheme. Journal remembers your choice separately from other apps. Changing the theme does not change or save your draft.
+The [Solarized editor](DESIGN.md) uses a magenta text cursor. Select **Light**, **Dark** or **Auto** at the top of Journal. **Auto** is the default. It follows changes to the device color scheme. Journal remembers your choice separately from other apps. Changing the theme does not change or save your draft.
 
 ## Review a Dutch summary
 
 1. Paste a public HTTPS link. If you have several links, select one.
-2. Choose a Pi Roam model. Journal remembers this choice separately from your chat model.
+2. Open **Model** or the current model name. Search by model or provider. Use the arrow keys and Enter to choose, or Escape to close. Journal remembers this choice separately from your chat model.
 3. Select **Summarize**. Journal inserts a linked title and a Dutch blockquote of up to three sentences in the draft.
 4. Check the result. Use **Regenerate** for a new version or **Undo** to restore the link. Then edit the draft as needed.
 5. Select **Save** only when the text is ready. You can also save a link without generating a summary.
@@ -32,7 +32,7 @@ If **Regenerate** fails, Journal keeps the previous preview. The message explain
 
 For failed previews, Journal logs a reason code, not the URL, draft or response. This does not change the private session archive.
 
-Editing or saving during generation discards the incoming result. The model request may still incur costs. If a source fails, the draft stays intact.
+**Cancel**, editing or saving during generation discards the incoming result. The model request may still incur costs. If a source fails, the draft stays intact.
 
 Use public links without sensitive parameters. Journal sends the selected URL to the Pi Roam server, not the surrounding notes. The model receives public source text and context such as headings and page descriptions. Journal excludes local agent instruction files (`AGENTS.md`) from its own model request. This does not change global settings or other sessions. A private, tool-free Pi Roam session retains the prompt and answer in the archive. Journal does not add a TL;DR history entry.
 

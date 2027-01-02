@@ -1,8 +1,9 @@
 import { PI_WORKSPACE } from '@earendil-works/pi-roam/v1';
 import { ModelChoiceOrNull } from '@earendil-works/pi-roam/v1/sessions';
 import { plugin, useAction, useHeld, usePageSlot, useWorkspace } from '@earendil-works/pi-roam/v1/web';
-import { ModelPicker, useSessionModels } from '@earendil-works/pi-roam/v1/web/providers';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useSessionModels } from '@earendil-works/pi-roam/v1/web/providers';
+import { ModelSearch } from './picker.tsx';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Preview } from './contract.ts';
 import { links, preview, replace, type PreviewBlock } from './draft.ts';
 import css from './journal.module.css';
@@ -18,9 +19,9 @@ const review = {
 };
 type Block = PreviewBlock & {basis:keyof typeof review};
 
-type Props = {text:string; saving:boolean; change:(text:string)=>void};
+type Props = {children:ReactNode; text:string; saving:boolean; change:(text:string)=>void};
 
-export function Summaries({text,saving,change}:Props) {
+export function Summaries({text,saving,change,children}:Props) {
   const hold = useHeld(Preview,{},[]);
   const held = hold.kind === 'ready' ? hold.held : undefined;
   const {overlap} = useAction(held);
@@ -43,12 +44,14 @@ export function Summaries({text,saving,change}:Props) {
   },[text,saving]);
   const choices = links(text);
   const selected = choices[index] ?? choices[0];
-  if (!selected) return null;
-  const active = blocks.find(block => text.startsWith(block.inserted,selected.start));
-  const range = active ? {...selected,raw:active.inserted} : selected;
-  const original = active?.original ?? selected;
+  useLayoutEffect(() => {
+    if (!selected) {setBlocks([]);setIndex(0);}
+  },[!!selected]);
+  const active = selected && blocks.find(block => text.startsWith(block.inserted,selected.start));
   async function summarize() {
-    if (!held || !model || !valid || busy || saving) return;
+    if (!held || !model || !valid || busy || saving || !selected) return;
+    const range = active ? {...selected,raw:active.inserted} : selected;
+    const original = active?.original ?? selected;
     const fail = (message:string) => setError(active ? `Your previous preview is unchanged. ${message}` : message);
     const turn = ++generation.current;
     setBusy(true);
@@ -73,24 +76,30 @@ export function Summaries({text,saving,change}:Props) {
   }
   const problem = error || (hold.kind === 'failed' || hold.kind === 'unavailable' ? 'Summary service unavailable.' :
     offered.kind === 'failed' || offered.kind === 'unavailable' ? 'Cannot load Pi Roam models.' : '');
-  return <section className={css.tools} aria-label="Dutch summary">
-    {choices.length > 1 && <select aria-label="Source link" disabled={busy || saving}
-      value={choices.indexOf(selected)} onChange={event => {setIndex(Number(event.target.value));setError('');}}>
-      {choices.map((link,i) => <option key={i} value={i}>{link.url}</option>)}
-    </select>}
-    <div className={css.actions}>
-      <div className={css.picker}><ModelPicker models={models} value={model} addProvidersAt={global}
-        onChange={next => {if (!busy && !saving) {setModel(next);setError('');}}}/></div>
-      {active && <button className={css.undo} disabled={busy || saving} onClick={() => {
-        change(replace(text,range,active.replaced)); setBlocks(blocks.filter(b => b !== active));
+  return <>
+    <footer>
+      {selected && choices.length > 1 && <select aria-label="Source link" disabled={busy || saving}
+        value={choices.indexOf(selected)} onChange={event => {setIndex(Number(event.target.value));setError('');}}>
+        {choices.map((link,i) => <option key={i} value={i}>{link.url}</option>)}
+      </select>}
+      <ModelSearch addProvidersAt={global} models={models} value={model} disabled={busy || saving}
+        onChange={next => {setModel(next);setError('');}}/>
+      <button disabled={!busy && (!held || saving || !valid || !selected)} onClick={() => {
+        if (busy) {
+          // Ignore the result locally; the provider may still finish the request.
+          generation.current++;
+          setBusy(false);
+        } else void summarize();
+      }}>{busy?'Cancel':active?'Regenerate':'Summarize'}</button>
+      {active && selected && <button disabled={busy || saving} onClick={() => {
+        change(replace(text,{...selected,raw:active.inserted},active.replaced));
+        setBlocks(blocks.filter(b => b !== active));
       }}>Undo</button>}
-      <button className={css.generate} disabled={!held || busy || saving || !valid} onClick={() => void summarize()}>
-        {busy?'Summarizing…':active?'Regenerate':'Summarize'}
-      </button>
-    </div>
-    <div role="status" data-error={!!problem}>{problem || (busy ? 'Reading the source… Edit or save to discard the result.' :
+      {children}
+    </footer>
+    {selected && <div role="status" className={css.status} data-error={!!problem}>{problem || (busy ? 'Reading the source… Cancel discards the result, but model usage may still be billed.' :
       !valid ? 'Choose a model for a Dutch summary. You can also save the link as is.' :
       active ? `${review[active.basis]} Nothing has been saved.` :
-      'Dutch preview only. Your model receives the public source, not your notes.')}</div>
-  </section>;
+      'Dutch preview only. Your model receives the public source, not your notes.')}</div>}
+  </>;
 }

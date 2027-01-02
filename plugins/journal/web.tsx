@@ -1,5 +1,5 @@
 import { defineFacet, PI_WORKSPACE, oneOf, Translations } from '@earendil-works/pi-roam/v1';
-import { appView, thingPage, useLinks, useWorkspace, useThings, homePath, plugin, usePageSlot, DraftIcon, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
+import { appView, thingPage, useLinks, useWorkspace, useThings, homePath, plugin, usePageSlot, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Summaries } from './summaries.tsx';
@@ -7,7 +7,7 @@ import { journal } from './plugin.ts';
 import { app, messages, JournalKind, JournalView, Journal, type Entry, type Result } from './contract.ts';
 import css from './journal.module.css';
 
-const themes = ['Light','Dark','Auto'] as const;
+const themes = ['Auto','Light','Dark'] as const;
 const themeChoice = plugin('jeroendee.journal').pageSlot<typeof themes[number]>('theme', {
   initial:'Auto', stored:{version:1,schema:oneOf(...themes)},
 });
@@ -40,6 +40,11 @@ const errors = {
 };
 const pad = (n:number) => String(n).padStart(2,'0');
 const dayOf = (d:Date) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function JournalIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <path d="M3 2H21V22H3Z M7 2V22 M12 2V13L15 10L18 13V2"/>
+  </svg>;
+}
 function Page() {
   const me = useMe();
   return me?.kind === 'person' && me.owner ? <Editor/> : <p>Only a Pi owner can open Journal.</p>;
@@ -87,14 +92,12 @@ function Editor() {
   const day = pending?.day ?? dayOf(now);
   return <main className={css.screen} data-theme={theme}>
     <section className={css.paper}>
-      <header><div><h1><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18m3-13h5m-5 4h3"/>
-      </svg>Journal</h1>
-      <time dateTime={day}>{new Date(`${day}T12:00`).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</time></div>
+      <header><h1><JournalIcon/>Journal</h1>
       <div className={css.themes} role="group" aria-label="Color theme">
         {themes.map(name => <button key={name} type="button" aria-pressed={theme === name}
           title={name === 'Auto' ? 'Follow the device theme' : name} onClick={() => setTheme(name)}>{name}</button>)}
       </div></header>
+      <time dateTime={day}>{new Date(`${day}T12:00`).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</time>
       <textarea ref={input} autoFocus aria-label="Journal entry" placeholder="What’s on your mind?" value={text} readOnly={busy}
         onChange={event => change(event.target.value)}
         onKeyDown={event => {
@@ -103,10 +106,15 @@ function Editor() {
             if (!event.repeat) void submit();
           }
         }}/>
-      {/https?:\/\//i.test(text) && <Summaries text={text} saving={busy} change={change}/>}
-      <footer><span>Markdown supported</span><kbd>Ctrl + Enter</kbd>
-        <button disabled={!held || busy || !text.trim()} onClick={() => void submit()}>{busy?'Saving…':error?'Retry':'Save'}</button>
-      </footer>
+      <Summaries text={text} saving={busy} change={change}>
+        <button className={css.save} aria-keyshortcuts="Control+Enter Meta+Enter"
+          disabled={!held || busy || !text.trim()} onClick={() => void submit()}>
+          {busy?'Saving…':error?'Retry':'Save'}
+          <kbd aria-hidden="true">Ctrl<svg width="19" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M18 2V11H2M8 5L2 11L8 17"/>
+          </svg></kbd>
+        </button>
+      </Summaries>
       <div role="status" className={css.status} data-error={!!error || !held}>
         {error || saved || (!held ? 'Waiting for Pi Roam…' : '')}
       </div>
@@ -116,10 +124,10 @@ function Editor() {
 export default defineFacet((_host,self) => {
   self.contribute(Translations,messages.translations);
   thingPage(self,JournalKind,{
-    title:messages.message('title'),icon:DraftIcon,
+    title:messages.message('title'),icon:JournalIcon,
     face:{share:false,manage:[]},
     views:[{id:JournalView,title:messages.message('title'),area:'main',component:Page,read:[]}],
   });
-  appView(self,{id:app,title:messages.message('title'),icon:DraftIcon,component:Page});
+  appView(self,{id:app,title:messages.message('title'),icon:JournalIcon,component:Page});
   homePart(self,{slot:'tile',part:journal.id('tile'),component:Tile});
 });
