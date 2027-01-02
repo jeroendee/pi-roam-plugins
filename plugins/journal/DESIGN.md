@@ -24,7 +24,7 @@ typography:
     fontFamily: Georgia
     fontSize: 21px
     fontWeight: 400
-    lineHeight: 1.65
+    lineHeight: 1.2
   title:
     fontFamily: system-ui
     fontSize: 18px
@@ -72,7 +72,7 @@ Gebruik voor kleine tekst een inktkleur, geen cyaan. Maak selectie ook herkenbaa
 
 ## Typography
 
-Gebruik Georgia met een generieke serif als terugval voor de notitie. De ruime regelhoogte houdt langere alinea’s leesbaar. Ga bij een vensterbreedte tot 480 px naar 18 px. Gebruik de systeemletter voor bediening en titel. Zet de datum in kapitalen en monospace. De toetsencombinatie gebruikt de systeemletter en een getekende pijl.
+Gebruik Georgia met een generieke serif als terugval voor de notitie. Gebruik regelhoogte 1,2 om de cursor op macOS ook op vervolgregels dicht bij de letterhoogte te houden. Ga bij een vensterbreedte tot 480 px naar 18 px. Gebruik de systeemletter voor bediening en titel. Zet de datum in kapitalen en monospace. De toetsencombinatie gebruikt de systeemletter en een getekende pijl.
 
 ## Layout
 
