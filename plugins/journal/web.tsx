@@ -90,6 +90,9 @@ function Editor() {
     input.current?.focus();
   }
   const day = pending?.day ?? dayOf(now);
+  const date = new Date(`${day}T12:00`);
+  const weekday = date.toLocaleDateString('en-GB',{weekday:'long'});
+  const dayMonth = date.toLocaleDateString('en-GB',{day:'numeric',month:'long'});
   return <main className={css.screen} data-theme={theme}>
     <section className={css.paper}>
       <header><h1><JournalIcon/>Journal</h1>
@@ -97,7 +100,7 @@ function Editor() {
         {themes.map(name => <button key={name} type="button" aria-pressed={theme === name}
           title={name === 'Auto' ? 'Follow the device theme' : name} onClick={() => setTheme(name)}>{name}</button>)}
       </div></header>
-      <time dateTime={day}>{new Date(`${day}T12:00`).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</time>
+      <time dateTime={day}>{weekday}, {dayMonth}</time>
       <textarea ref={input} autoFocus aria-label="Journal entry" placeholder="What’s on your mind?" value={text} readOnly={busy}
         onChange={event => change(event.target.value)}
         onKeyDown={event => {

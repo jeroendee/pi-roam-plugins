@@ -34,9 +34,8 @@ typography:
     fontSize: 14px
     fontWeight: 500
   date:
-    fontFamily: monospace
-    fontSize: 12px
-    letterSpacing: 1px
+    fontFamily: Georgia
+    fontSize: 16px
 rounded:
   none: 0px
 spacing:
@@ -72,7 +71,7 @@ Gebruik voor kleine tekst een inktkleur, geen cyaan. Maak selectie ook herkenbaa
 
 ## Typography
 
-Gebruik Georgia met een generieke serif als terugval voor de notitie. Gebruik regelhoogte 1,2 om de cursor op macOS ook op vervolgregels dicht bij de letterhoogte te houden. Ga bij een vensterbreedte tot 480 px naar 18 px. Gebruik de systeemletter voor bediening en titel. Zet de datum in kapitalen en monospace. De toetsencombinatie gebruikt de systeemletter en een getekende pijl.
+Gebruik Georgia met een generieke serif als terugval voor de notitie. Gebruik regelhoogte 1,2 om de cursor op macOS ook op vervolgregels dicht bij de letterhoogte te houden. Ga bij een vensterbreedte tot 480 px naar 18 px. Gebruik de systeemletter voor bediening en titel. Zet de datum in cursief Georgia, met een komma na de weekdag: *Saturday, 2 January*. De toetsencombinatie gebruikt de systeemletter en een getekende pijl.
 
 ## Layout
 
