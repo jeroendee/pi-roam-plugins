@@ -2,6 +2,10 @@
 
 Open **Journal** on Pi Roam Home. Type or paste trusted Markdown. Select **Save** or press **Ctrl+Enter**. SilverBullet can run scripts in notes. Only paste content you trust.
 
+## Unsaved drafts
+
+You can switch to another view and return to Journal in the same Pi Roam window. The draft stays in memory for your account until you clear it or Journal confirms a save. If saving fails, return to Journal to retry. Switching views does not send the draft to SilverBullet. Save before closing or reloading the window. Other windows and devices do not share the draft.
+
 ## Install as a desktop app
 
 The Home tile opens one fixed Journal item in Pi Roam. It contains no notes or credentials. Only Pi owners can use the editor. Older bookmarks still open the standalone app without the installation button.
@@ -80,7 +84,7 @@ Keep this exact line as the first content after the metadata. Journal inserts `#
 
 If a save fails, select **Retry** without editing. Journal writes only the time heading and your text. It keeps retry IDs and counts for up to 512 recent submissions in server memory. Retry checks whether the number of matching entries increased. After a lost response, Journal cannot distinguish an identical entry from another client at the same time. New submissions can repeat the same text in the same minute.
 
-Editing starts a new submission. A server restart or plugin reload clears retry history. If the result is uncertain, check SilverBullet before editing or retrying after a restart. Leaving the app discards unsaved text.
+Editing starts a new submission. A server restart or plugin reload clears retry history. If the result is uncertain, check SilverBullet before editing or retrying after a restart.
 
 ## Development
 

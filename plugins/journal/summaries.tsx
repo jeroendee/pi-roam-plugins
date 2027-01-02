@@ -19,9 +19,14 @@ const review = {
 };
 type Block = PreviewBlock & {basis:keyof typeof review};
 
-type Props = {children:ReactNode; text:string; saving:boolean; change:(text:string)=>void};
+export type ReviewState = {blocks?:Block[]; index?:number};
+type Props = ReviewState & {
+  children:ReactNode; text:string; saving:boolean;
+  change:(text:string, blocks:Block[])=>void;
+  setIndex:(index:number)=>void;
+};
 
-export function Summaries({text,saving,change,children}:Props) {
+export function Summaries({blocks=[],index=0,setIndex,text,saving,change,children}:Props) {
   const hold = useHeld(Preview,{},[]);
   const held = hold.kind === 'ready' ? hold.held : undefined;
   const {overlap} = useAction(held);
@@ -31,10 +36,8 @@ export function Summaries({text,saving,change,children}:Props) {
   const models = offered.kind === 'ready' ? offered.rows : undefined;
   const [model,setModel] = usePageSlot(choice);
   const valid = model && models?.some(row => row.provider === model.provider && row.models.some(m => m.model === model.model));
-  const [index,setIndex] = useState(0);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
-  const [blocks,setBlocks] = useState<Block[]>([]);
   const generation = useRef(0);
   // Typing, saving or navigating away invalidates an outstanding response.
   useLayoutEffect(() => {
@@ -44,9 +47,6 @@ export function Summaries({text,saving,change,children}:Props) {
   },[text,saving]);
   const choices = links(text);
   const selected = choices[index] ?? choices[0];
-  useLayoutEffect(() => {
-    if (!selected) {setBlocks([]);setIndex(0);}
-  },[!!selected]);
   const active = selected && blocks.find(block => text.startsWith(block.inserted,selected.start));
   async function summarize() {
     if (!held || !model || !valid || busy || saving || !selected) return;
@@ -66,8 +66,8 @@ export function Summaries({text,saving,change,children}:Props) {
       const block = preview(base,{...original,start:range.start},title,summary);
       // Keep other links independently reversible. A manual change to the
       // generated text invalidates its replacement range, never the draft.
-      setBlocks([{...block,basis},...blocks.filter(b => b !== active && text.includes(b.inserted))]);
-      change(replace(base,{...block.original,raw:block.replaced},block.inserted));
+      const next = [{...block,basis},...blocks.filter(b => b !== active && text.includes(b.inserted))];
+      change(replace(base,{...block.original,raw:block.replaced},block.inserted),next);
     } catch {
       if (turn === generation.current) fail('Could not generate a summary. Try again.');
     } finally {
@@ -92,8 +92,7 @@ export function Summaries({text,saving,change,children}:Props) {
         } else void summarize();
       }}>{busy?'Cancel':active?'Regenerate':'Summarize'}</button>
       {active && selected && <button disabled={busy || saving} onClick={() => {
-        change(replace(text,{...selected,raw:active.inserted},active.replaced));
-        setBlocks(blocks.filter(b => b !== active));
+        change(replace(text,{...selected,raw:active.inserted},active.replaced),blocks.filter(b => b !== active));
       }}>Undo</button>}
       {children}
     </footer>

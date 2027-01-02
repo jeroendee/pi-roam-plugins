@@ -2,7 +2,7 @@ import { defineFacet, PI_WORKSPACE, oneOf, Translations } from '@earendil-works/
 import { appView, thingPage, useLinks, useWorkspace, useThings, homePath, plugin, usePageSlot, useAction, useHeld, useMe } from '@earendil-works/pi-roam/v1/web';
 import { homePart, type HomeTileProps, type PixelGlyph } from '@earendil-works/pi-roam/v1/web/home';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Summaries } from './summaries.tsx';
+import { Summaries, type ReviewState } from './summaries.tsx';
 import { journal } from './plugin.ts';
 import { app, messages, JournalKind, JournalView, Journal, type Entry, type Result } from './contract.ts';
 import css from './journal.module.css';
@@ -45,48 +45,46 @@ function JournalIcon() {
     <path d="M3 2H21V22H3Z M7 2V22 M12 2V13L15 10L18 13V2"/>
   </svg>;
 }
+// Keep private drafts across navigation in this page, not in persistent storage.
+// A save and its retry identity must outlive the editor that started it too.
+type Draft = ReviewState & {text:string; pending?:Entry; busy?:boolean; error?:string; saved?:string};
+const draft = plugin('jeroendee.journal').pageSlot<Draft>('draft',{initial:{text:''}});
 function Page() {
   const me = useMe();
-  return me?.kind === 'person' && me.owner ? <Editor/> : <p>Only a Pi owner can open Journal.</p>;
+  return me?.kind === 'person' && me.owner ? <Editor key={me.person} person={me.person}/> : <p>Only a Pi owner can open Journal.</p>;
 }
-function Editor() {
+function Editor({person}:{person:string}) {
   const [theme,setTheme] = usePageSlot(themeChoice);
   const hold = useHeld(Journal,{},[]);
   const held = hold.kind === 'ready' ? hold.held : undefined;
   const {overlap} = useAction(held);
   const input = useRef<HTMLTextAreaElement>(null);
   const [now,setNow] = useState(() => new Date());
-  const [text,setText] = useState('');
-  const [pending,setPending] = useState<Entry>();
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState('');
-  const [saved,setSaved] = useState('');
+  const [currentDraft,setDraft] = usePageSlot(draft,person);
+  const {text,pending,busy=false,error,saved,blocks=[],index=0} = currentDraft;
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()),10000);
     return () => window.clearInterval(timer);
   },[]);
-  function change(text:string) {
-    setText(text); setPending(undefined); setError(''); setSaved('');
+  function change(text:string, nextBlocks=blocks) {
+    const hasLink = /https?:\/\//i.test(text);
+    setDraft(hasLink ? {text,index,blocks:nextBlocks.filter(b => text.includes(b.inserted))} : {text});
   }
   async function submit() {
     if (!held || busy || !text.trim()) return;
     const date = new Date();
     const entry = pending ?? {text,id:crypto.randomUUID(),day:dayOf(date),time:`${pad(date.getHours())}:${pad(date.getMinutes())}`};
     setNow(date);
-    setPending(entry);
-    setBusy(true);
-    setError('');
+    setDraft({text,blocks,index,pending:entry,busy:true});
     let status:Result = 'retry';
     try {
       const response = await overlap(ctx => held.plain.save(entry,ctx));
       if (response.kind === 'done') status = response.value;
     } catch { /* Retry the same entry after a connection loss. */ }
-    if (status === 'saved') {
-      setSaved(`Saved at ${entry.time}`);
-      setText('');
-      setPending(undefined);
-    } else setError(errors[status]);
-    setBusy(false);
+    const result:Draft = status === 'saved'
+      ? {text:'',saved:`Saved at ${entry.time}`}
+      : {text,blocks,index,pending:entry,error:errors[status]};
+    setDraft(current => current.pending?.id === entry.id ? result : current);
     input.current?.focus();
   }
   const day = pending?.day ?? dayOf(now);
@@ -109,7 +107,8 @@ function Editor() {
             if (!event.repeat) void submit();
           }
         }}/>
-      <Summaries text={text} saving={busy} change={change}>
+      <Summaries blocks={blocks} index={index} setIndex={index => setDraft(current => ({...current,index}))}
+        text={text} saving={busy} change={change}>
         <button className={css.save} aria-keyshortcuts="Control+Enter Meta+Enter"
           disabled={!held || busy || !text.trim()} onClick={() => void submit()}>
           {busy?'Saving…':error?'Retry':'Save'}
