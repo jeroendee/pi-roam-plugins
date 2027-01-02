@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Context, SessionId } from "@earendil-works/pi-roam/v1";
+import type { Context, SessionId, PersonId } from "@earendil-works/pi-roam/v1";
 import type { SearchHit } from "@earendil-works/pi-roam/v1/search";
 import { clip, episodes, quote } from "./episodes.ts";
 import { clues, discover, type Batch } from "./discovery.ts";
@@ -7,15 +7,19 @@ import type { Anchor, Reader } from "./history.ts";
 import type { Explore, Result } from "./recall.ts";
 
 type Search = (query: string, context: Context) => Promise<readonly SearchHit[]>;
+type Budget = { attempts: number; remaining: number; busy: boolean; until: number };
+function budget(now: number): Budget {
+  return { attempts: 60, remaining: 48000, busy: false, until: now + 3600000 };
+}
 type Grant = {
   search: Search;
   live: () => boolean;
   reader: Reader;
-  attempts: number;
-  remaining: number;
+  owner?: PersonId;
+  budget: Budget;
+  automatic: boolean;
   refs: Map<string, Anchor>;
   issued: Map<string, string>;
-  busy: boolean;
 };
 const empty = (status: Result["status"]): Result => ({ status, reminders: [] });
 
@@ -34,17 +38,34 @@ function handle(grant: Grant, hit: SearchHit) {
 export class Grants {
   private readonly active = new Map<SessionId, Grant>();
 
-  enable(session: SessionId, search: Search, live: () => boolean, reader: Reader) {
+  private readonly quotas = new Map<SessionId, Budget>();
+  private readonly clock: () => number;
+  constructor(clock: () => number = Date.now) {
+    this.clock = clock;
+  }
+  enable(
+    session: SessionId,
+    search: Search,
+    live: () => boolean,
+    reader: Reader,
+    owner?: PersonId,
+    automatic = false,
+  ) {
     if (this.active.has(session)) throw new Error("Another owner is already sharing search here.");
+    const now = this.clock();
+    for (const [id, b] of this.quotas)
+      if (!b.busy && b.until <= now && !this.active.has(id)) this.quotas.delete(id);
+    const quota = automatic ? (this.quotas.get(session) ?? budget(now)) : budget(now);
+    if (automatic) this.quotas.set(session, quota);
     const grant: Grant = {
       search,
       live,
       reader,
-      attempts: 60,
-      remaining: 48000,
+      owner,
+      budget: quota,
+      automatic,
       refs: new Map(),
       issued: new Map(),
-      busy: false,
     };
     this.active.set(session, grant);
     return () => {
@@ -52,10 +73,21 @@ export class Grants {
     };
   }
 
-  async lookup(session: SessionId, request: { query: string } | Explore, ctx: Context): Promise<Result> {
+  async lookup(
+    session: SessionId,
+    request: { query: string } | Explore,
+    ctx: Context,
+    person?: PersonId,
+  ): Promise<Result> {
     const grant = this.active.get(session);
     const valid = () => this.active.get(session) === grant && grant?.live();
-    if (!grant || !valid()) return empty("off");
+    if (!grant || grant.owner !== person || !valid()) return empty("off");
+    const quota = grant.budget;
+    if (grant.automatic && !quota.busy && quota.until <= this.clock()) {
+      Object.assign(quota, budget(this.clock()));
+      grant.refs.clear();
+      grant.issued.clear();
+    }
     const anchor = "ref" in request ? grant.refs.get(request.ref) : undefined;
     if ("ref" in request && !anchor) return empty("invalid");
     const query = request.query?.trim() ?? "";
@@ -65,9 +97,9 @@ export class Grants {
     if ("mode" in request && request.mode === "passage" && Array.from(query).length < 3)
       return empty("invalid");
     const calls = Math.max(1, terms.length);
-    if (grant.attempts < calls || !grant.remaining || grant.busy) return empty("limited");
-    grant.attempts -= calls;
-    grant.busy = true;
+    if (quota.attempts < calls || !quota.remaining || quota.busy) return empty("limited");
+    quota.attempts -= calls;
+    quota.busy = true;
     try {
       let reminders: string[];
       if (anchor && "mode" in request && request.mode !== "related") {
@@ -102,6 +134,7 @@ export class Grants {
               ref: handle(grant, h),
               entry: h.entry,
               role: h.role,
+              origin: h.role === "user" ? "owner input" : "assistant in owner context",
               at: h.messageAt,
               excerpt: clip(h.snippet, multi ? 140 : 320),
             })),
@@ -110,14 +143,14 @@ export class Grants {
       }
       if (!valid()) return empty("off");
       const cost = reminders.reduce((n, item) => n + item.length, 0);
-      if (cost > grant.remaining) return empty("limited");
-      grant.remaining -= cost;
-      return { status: "ready", reminders, remaining: grant.remaining };
+      if (cost > quota.remaining) return empty("limited");
+      quota.remaining -= cost;
+      return { status: "ready", reminders, remaining: quota.remaining };
     } catch {
       ctx.abortSignal?.throwIfAborted();
       return empty(valid() ? "unavailable" : "off");
     } finally {
-      grant.busy = false;
+      quota.busy = false;
     }
   }
 }

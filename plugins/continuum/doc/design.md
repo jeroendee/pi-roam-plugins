@@ -34,3 +34,9 @@ Remember the human; preserve independent judgment. An inferred preference should
 ## Discovery before interpretation
 
 A person may remember a question and an answer in different words. Search for both clues independently and show why the messages surfaced together. Keep the distinction between proximity, a meaningful connection and independent corroboration. A focused passage can locate an idea, but check for later corrections and distinguish proposals from decisions. For claims about implementation, inspect the product itself.
+
+## Personal memory: two independent decisions
+
+A conversation can contain both human collaboration and application processing. Decide whether the current interaction may request a memory separately from whether a historical message belongs in that memory. Never infer either from a session title, a model name or the word “user”. Provenance identifies a sender, not endorsement or original authorship.
+
+Remember the owner's choice, not a transferable credential. Automatic removes a repeated permission step, not the distinction between an open private collaboration and a background job. Prefer omission to guessing when a sender cannot be identified. The person can still inspect the broader index and deliberately share evidence. Delegated research may be valuable but is not automatically admitted by this release.

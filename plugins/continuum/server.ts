@@ -2,10 +2,15 @@ import { allow, constant, defineFacet, deny, ShareList, withAbortSignal } from "
 import { OwnerAccess, callerKey, ServerRuntime, SessionAccess } from "@earendil-works/pi-roam/v1/server";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
 import { Grants } from "./grant.ts";
-import { inspect } from "./history.ts";
-import { Permission, Recall } from "./recall.ts";
+import { MyPreferences, readPreferenceValue } from "@earendil-works/pi-roam/v1/preferences";
+import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
+import { Pauses, servePauses } from "./pause.ts";
+import { inspect, verify } from "./history.ts";
+import { MemoryMode, Permission, Recall } from "./recall.ts";
 
-export default defineFacet((host) => {
+export default defineFacet((host, scope) => {
+  scope.contribute(Preferences, [MemoryMode]);
+  servePauses(host);
   const grants = new Grants();
   host.serve(
     Permission,
@@ -24,41 +29,91 @@ export default defineFacet((host) => {
               : party.kind === "agent" && party.session === session,
           ),
       );
+      const person = principal.person;
+      const pref = self.get(MyPreferences, { key: MemoryMode.name });
+      const pauses = self.get(Pauses, {});
+      const row = self.liveQuery(pauses.values.one, { person, session }, { first: 1 });
+      const paused = self.derive([row], ([r]) => r.rows.length > 0);
+      const mode = self.derive([pref.current], ([value]) => readPreferenceValue(MemoryMode, value));
+      const policy = self.derive([privateHere, mode, paused], ([alone, choice, blocked]) =>
+        !alone || (choice === "automatic" && blocked) ? "off" : choice,
+      );
       const enabled = self.writable(false);
+      const available = self.writable(false);
+      self.on(privateHere, ({ value }) => {
+        available.set(value);
+      });
       let revoke: (() => void) | undefined;
+      let activeMode: string | undefined;
+      function stop() {
+        revoke?.();
+        revoke = undefined;
+        activeMode = undefined;
+        enabled.set(false);
+      }
       self.open(
         async () => null,
         () => revoke?.(),
       );
-      self.on(privateHere, ({ value }) => {
-        if (!value) {
-          revoke?.();
-          revoke = undefined;
-          enabled.set(false);
-        }
+      function start(choice: "manual" | "automatic") {
+        if (revoke && activeMode === choice) return;
+        stop();
+        const live = () =>
+          policy.value === choice &&
+          [source, share, pref, pauses].every((r) => r.state.value.kind === "live");
+        if (!live()) throw new Error("Memory unavailable");
+        let current = true;
+        const valid = () => current && live();
+        const end = grants.enable(
+          session,
+          async (query, ctx) => {
+            const hits = await source.search({ query, limit: 30 }, ctx);
+            if (!valid()) return [];
+            const batch = hits.filter((h) => h.session !== session).slice(0, 12);
+            return runtime.value.host.root(
+              (root) => verify(batch, person, root, valid),
+              withAbortSignal(AbortSignal.timeout(15000), ctx),
+              { principal },
+            );
+          },
+          valid,
+          (anchor, request, ctx) =>
+            runtime.value.host.root(
+              (root) => inspect(anchor, request, root, person, valid),
+              withAbortSignal(AbortSignal.timeout(12000), ctx),
+              { principal },
+            ),
+          person,
+          choice === "automatic",
+        );
+        revoke = () => {
+          current = false;
+          end();
+        };
+        activeMode = choice;
+        enabled.set(true);
+      }
+      self.on(policy, () => {
+        const choice = policy.value;
+        if (choice === "automatic") start(choice);
+        else if (choice !== activeMode) stop();
       });
       return {
         enabled: self.derive([enabled], ([on]) => on),
+        mode,
+        paused,
+        privateHere: self.derive([available], ([v]) => v),
         change: async ({ enabled: on }) => {
-          if (on && !revoke) {
-            if (!privateHere.value) throw new Error("Use a private session");
-            revoke = grants.enable(
-              session,
-              (query, ctx) => source.search({ query, limit: 30 }, ctx),
-              () =>
-                source.state.value.kind === "live" && share.state.value.kind === "live" && privateHere.value,
-              (anchor, request, ctx) =>
-                runtime.value.host.root(
-                  (root) => inspect(anchor, request, root),
-                  withAbortSignal(AbortSignal.timeout(12000), ctx),
-                  { principal },
-                ),
-            );
-          } else if (!on) {
-            revoke?.();
-            revoke = undefined;
-          }
-          enabled.set(on);
+          if (policy.value !== "manual") throw new Error("Manual private sessions only");
+          if (on) start("manual");
+          else stop();
+          return null;
+        },
+        pause: async ({ paused: blocked }, ctx) => {
+          if (mode.value !== "automatic") throw new Error("Not automatic");
+          await pauses.set({ person, session, paused: blocked }, ctx);
+          // Only the committed live row changes the grant. A failed write must
+          // not leave an apparently paused session that reactivates on reload.
           return null;
         },
       };
@@ -80,8 +135,8 @@ export default defineFacet((host) => {
   host.serve(
     Recall,
     (_params, _principal, { session }) => ({
-      search: (args, ctx) => grants.lookup(session, args, ctx),
-      explore: (args, ctx) => grants.lookup(session, args, ctx),
+      search: ({ args, person }, ctx) => grants.lookup(session, args, ctx, person),
+      explore: ({ args, person }, ctx) => grants.lookup(session, args, ctx, person),
     }),
     {
       admit: (_, p) =>

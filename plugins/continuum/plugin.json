@@ -1,7 +1,7 @@
 {
   "name": "local.continuum",
   "title": "Continuum",
-  "version": "0.4.0",
-  "description": "Find past conversations from several clues and read relevant passages with source links.",
-  "requires": ["pi.sessions", "pi.harness", "pi.search", "pi.transcript"]
+  "version": "0.5.0",
+  "description": "Recall shared experience across private sessions, manually or automatically, with links to the original messages.",
+  "requires": ["pi.preferences", "pi.sessions", "pi.harness", "pi.search", "pi.transcript"]
 }

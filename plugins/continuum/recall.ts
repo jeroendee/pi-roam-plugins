@@ -1,5 +1,6 @@
 import {
   ThingId,
+  PersonId,
   bool,
   method,
   obj,
@@ -14,13 +15,20 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { continuumPlugin } from "./plugin.ts";
 
-export const Permission = continuumPlugin.remote("exploration-permission", {
+export const Mode = oneOf("off", "manual", "automatic");
+export type Mode = Static<typeof Mode>;
+export const MemoryMode = continuumPlugin.preference<Mode>("memory-mode", {
+  version: 1,
+  schema: Mode,
+  default: "manual",
+});
+export const Permission = continuumPlugin.remote("personal-permission", {
   version: 1,
   params: { session: SessionId },
   hostAddress: () => Server(),
   admission: obj({ thing: ThingId }),
-  state: { enabled: bool() },
-  methods: { change: method(obj({ enabled: bool() })) },
+  state: { enabled: bool(), mode: Mode, paused: bool(), privateHere: bool() },
+  methods: { change: method(obj({ enabled: bool() })), pause: method(obj({ paused: bool() })) },
 });
 export const Query = obj({ query: str({ min: 3, max: 120 }) });
 export const Explore = obj({
@@ -36,10 +44,13 @@ export const Result = obj({
   remaining: opt(int({ min: 0 })),
 });
 export type Result = Static<typeof Result>;
-export const Recall = continuumPlugin.remote("discovery", {
+export const Recall = continuumPlugin.remote("personal-recall", {
   version: 1,
   params: {},
   hostAddress: () => Server(),
   admission: obj({ session: SessionId }),
-  methods: { search: method(Query, Result), explore: method(Explore, Result) },
+  methods: {
+    search: method(obj({ person: PersonId, args: Query }), Result),
+    explore: method(obj({ person: PersonId, args: Explore }), Result),
+  },
 });

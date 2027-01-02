@@ -1,5 +1,5 @@
 import { Button } from "@earendil-works/elanor-react";
-import { defineFacet, QUERY_MAX, withAbortSignal } from "@earendil-works/pi-roam/v1";
+import { Translations, defineFacet, QUERY_MAX, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
 import { useAction, useComponent, useHeld } from "@earendil-works/pi-roam/v1/web";
 import {
@@ -10,7 +10,13 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { episodes, reminder } from "./episodes.ts";
 import { clues, discover, type Batch } from "./discovery.ts";
-import { Permission } from "./recall.ts";
+import {
+  PreferenceChoice,
+  preferenceView,
+  usePreference,
+  type PreferenceControlProps,
+} from "@earendil-works/pi-roam/v1/web/preferences";
+import { MemoryMode, type Mode, Permission } from "./recall.ts";
 import { continuumPlugin } from "./plugin.ts";
 
 const params = {};
@@ -126,12 +132,31 @@ function Results({ query, insert }: { query: string; insert: Insert }) {
   );
 }
 
-const fields = ["enabled"] as const;
+const messages = continuumPlugin.messages({
+  en: {
+    title: "Continuum · Agent recall",
+    description:
+      "Automatic lets agents answering your inputs recall past messages across projects while a private session is open. Results can reach the model provider. Off stops new lookups everywhere, not previous disclosures.",
+  },
+});
+const choices = [
+  { value: "off", label: "Off" },
+  { value: "manual", label: "Manual" },
+  { value: "automatic", label: "Automatic" },
+] as const;
+function ModePicker(props: PreferenceControlProps) {
+  const [mode, setMode] = usePreference(MemoryMode);
+  return <PreferenceChoice<Mode> {...props} value={mode} options={choices} onPick={setMode} />;
+}
+const fields = ["enabled", "mode", "paused", "privateHere"] as const;
 function Recall({ insert, focus, where }: ComposerButtonProps) {
   const permission = useHeld(Permission, where.session ? { session: where.session } : undefined, fields);
   const access = permission.kind === "ready" ? permission.held : undefined;
   const action = useAction(access);
   const enabled = access?.data.enabled === true;
+  const [, setMode] = usePreference(MemoryMode);
+  const automatic = access?.data.mode === "automatic";
+  const paused = automatic && access?.data.paused;
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   function add(text: string) {
@@ -150,7 +175,7 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
           dialog.current?.querySelector("input")?.focus();
         }}
       >
-        {enabled ? "Recall · Agent on" : "Recall"}
+        {enabled ? "Recall · Agent on" : paused ? "Recall · Paused" : "Recall"}
       </Button>
       <dialog
         ref={dialog}
@@ -182,26 +207,77 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
         </div>
         {access && (
           <div style={{ marginBlock: 12, whiteSpace: "normal" }}>
-            <p>
-              Agent recall lets this session search across your readable conversations, including other
-              projects. Reading may wake other sessions. Full messages can reach the model provider and
-              session readers. Use a private session only. Up to 48,000 characters or 60 attempts (one per
-              clue or read) while connected. Use Off before leaving; other tabs can keep access active.
-              Turning it off cannot retract results.
-            </p>
-            <Button
-              type="button"
-              density="compact"
-              hierarchy="secondary"
-              disabled={action.pending}
-              onClick={() => void action.run((ctx) => access.plain.change({ enabled: !enabled }, ctx))}
+            <label
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}
             >
-              {enabled ? "Turn off agent recall" : "Enable agent recall for this session"}
-            </Button>
+              <strong>Agent recall · all sessions</strong>
+              <select
+                aria-label="Agent recall mode"
+                value={access.data.mode}
+                disabled={action.pending}
+                style={{
+                  padding: 6,
+                  background: "Canvas",
+                  color: "CanvasText",
+                  border: "1px solid currentColor",
+                  borderRadius: 6,
+                }}
+                onChange={(event) => {
+                  const mode = event.target.value as Mode;
+                  void action.run((ctx) => setMode(mode, ctx));
+                }}
+              >
+                {choices.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Automatic enables recall across projects in open private sessions when the agent answers your
+              input. Other tabs can keep access live. Searches can wake source sessions. Trust the installed
+              plugins: they share the worker. Replies may quote other people or tools. Messages may reach the
+              model provider and session readers. Off stops new lookups everywhere but cannot retract results.
+            </p>
+            {access.data.mode !== "off" && (
+              <>
+                <p>
+                  {automatic ? "Per session per hour" : "Per manual activation"}: up to 60 attempts and 48,000
+                  UTF-16 units.{" "}
+                  {automatic && "A pause stays in effect here until you resume automatic recall."}
+                </p>
+                {!access.data.privateHere ? (
+                  <p role="status">Agent recall requires a private session.</p>
+                ) : (
+                  <Button
+                    type="button"
+                    density="compact"
+                    hierarchy="secondary"
+                    disabled={action.pending}
+                    onClick={() =>
+                      void action.run((ctx) =>
+                        automatic
+                          ? access.plain.pause({ paused: !paused }, ctx)
+                          : access.plain.change({ enabled: !enabled }, ctx),
+                      )
+                    }
+                  >
+                    {automatic
+                      ? paused
+                        ? "Resume in this session"
+                        : "Pause in this session"
+                      : enabled
+                        ? "Turn off agent recall"
+                        : "Enable agent recall for this session"}
+                  </Button>
+                )}
+              </>
+            )}
             {action.error && (
               <span role="alert">
                 {" "}
-                Could not change access. Check that only you and this session’s agents have access.
+                Change not confirmed. Recall may still be active. Check the current setting or choose Off.
               </span>
             )}
           </div>
@@ -234,6 +310,13 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
 }
 
 export default defineFacet((_host, self) => {
+  self.contribute(Translations, messages.translations);
+  preferenceView(self, {
+    preference: MemoryMode,
+    title: messages.message("title"),
+    description: messages.message("description"),
+    component: ModePicker,
+  });
   composerPart(self, {
     slot: "below",
     part: continuumPlugin.id("recall"),
