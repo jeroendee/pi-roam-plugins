@@ -131,7 +131,46 @@ test("read and cite another worker's text, sample context and deny stale referen
   assert.match(JSON.stringify(await explore("around")), /adjacent reply/);
   assert.match(JSON.stringify(await explore("session")), /Indigo compass/);
   assert.deepEqual((await tool("explore", { mode: "related", ref, query: "indigo compass" })).reminders, []);
+  async function waitForActivity(count: number) {
+    for (let i = 0; i < 100 && permission.activity.value.length !== count; i++)
+      await new Promise((r) => setTimeout(r, 25));
+    assert.equal(permission.activity.value.length, count);
+  }
+  await waitForActivity(10);
+  const log = permission.activity.value;
+  assert.doesNotMatch(JSON.stringify(log), /indigo|decision|deferred|adjacent|missing/i);
+  assert.equal(log[0].kind, "related");
+  assert.deepEqual(log[0].sources, []);
+  assert.equal(log[1].kind, "session");
+  assert.equal(log[1].sources.length, 2);
+  assert.equal(log.filter((r) => r.kind === "read").length, 2);
+  assert.deepEqual(
+    log.filter((r) => r.kind === "passage").map((r) => r.sources.length),
+    [0, 1],
+  );
+  if (page) {
+    await page.open(`/w/${pi}/${target.session}?app=pi.coding.app`);
+    const browser = page.browser;
+    await browser.wait(`document.body.innerText.includes('Recall · Agent on · 10 recent lookups')`);
+    await browser.evaluate(
+      `Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim()==='Recall · Agent on · 10 recent lookups').click()`,
+    );
+    await browser.wait(`!!document.querySelector('dialog[open] details summary')`);
+    await browser.evaluate(`document.querySelector('dialog[open] details summary').click()`);
+    await browser.wait(`document.querySelector('dialog[open] details').innerText.includes('Passage')`);
+    assert.ok(
+      await browser.evaluate(
+        `Array.from(document.querySelectorAll('dialog[open] details a')).some(a=>a.getAttribute('href')===${JSON.stringify(citation.href)})`,
+      ),
+    );
+    assert.deepEqual(browser.errors, []);
+  }
   await permission.change({ enabled: false }, ctx);
+  await waitForActivity(0);
+  if (page) {
+    await page.browser.wait(`!document.querySelector('dialog[open] details')`);
+    await page.open("/");
+  }
   await permission.change({ enabled: true }, ctx);
   assert.equal((await tool("explore", { ref, mode: "read" })).status, "invalid");
   const again = await tool("search", { query: "indigo compass" });
@@ -167,6 +206,7 @@ test("read and cite another worker's text, sample context and deny stale referen
   assert.deepEqual(denied.reminders, []);
   await person(server, { name: "Other", in: [target.workspace] }, ctx);
   assert.equal((await tool("search", { query: "indigo compass" })).status, "off");
+  await waitForActivity(0);
   permission.release();
 });
 

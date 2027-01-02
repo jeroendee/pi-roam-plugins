@@ -3,6 +3,7 @@ import type { Context, SessionId, PersonId } from "@earendil-works/pi-roam/v1";
 import type { SearchHit } from "@earendil-works/pi-roam/v1/search";
 import { clip, episodes, quote } from "./episodes.ts";
 import { clues, discover, type Batch } from "./discovery.ts";
+import type { Activity, Source } from "./activity.ts";
 import type { Anchor, Reader } from "./history.ts";
 import type { Explore, Query, Result } from "./recall.ts";
 
@@ -15,6 +16,7 @@ type Grant = {
   search: Search;
   live: () => boolean;
   reader: Reader;
+  observe?: (event: Activity) => void;
   owner?: PersonId;
   budget: Budget;
   automatic: boolean;
@@ -49,6 +51,7 @@ export class Grants {
     reader: Reader,
     owner?: PersonId,
     automatic = false,
+    observe?: (event: Activity) => void,
   ) {
     if (this.active.has(session)) throw new Error("Another owner is already sharing search here.");
     const now = this.clock();
@@ -60,6 +63,7 @@ export class Grants {
       search,
       live,
       reader,
+      observe,
       owner,
       budget: quota,
       automatic,
@@ -99,11 +103,23 @@ export class Grants {
     if (quota.attempts < calls || !quota.remaining || quota.busy) return empty("limited");
     quota.attempts -= calls;
     quota.busy = true;
+    const started = performance.now();
+    const sources: Source[] = [];
     try {
       const pending = new Map<string, { ref: string; anchor: Anchor }>();
       let reminders: string[];
       if (anchor && "mode" in request && request.mode !== "related") {
         reminders = await grant.reader(anchor, request, ctx);
+        if (grant.observe && reminders.length) {
+          // inspect emits one verified, internally serialized record. Samples
+          // link only messages actually returned, not the bookend anchor.
+          const { session, conversation, entry } = anchor;
+          const add = (id: Anchor["entry"]) => sources.push({ session, conversation, entry: id, title: "" });
+          if (request.mode === "around" || request.mode === "session") {
+            const sample = JSON.parse(reminders[0]!);
+            for (const row of sample.messages) add(row.entry);
+          } else if (request.mode !== "passage" || JSON.parse(reminders[0]!).found) add(entry);
+        }
       } else {
         const batches: Batch[] = [];
         for (const clue of terms) {
@@ -137,6 +153,13 @@ export class Grants {
           const first = group[0]!;
           const matches = group.map((h) => {
             const ref = handle(grant, h, pending);
+            if (grant.observe)
+              sources.push({
+                session: h.session,
+                conversation: h.conversation,
+                entry: h.entry,
+                title: clip(first.place.title, hint ? 40 : 80).replace(/\p{Bidi_Control}/gu, ""),
+              });
             if (hint) return { ref, role: h.role, excerpt: clip(h.snippet, 64) };
             return {
               ref,
@@ -173,6 +196,14 @@ export class Grants {
         grant.refs.set(ref, anchor);
       }
       quota.remaining -= cost;
+      if (grant.observe)
+        grant.observe({
+          kind: "mode" in request ? request.mode : "search",
+          at: this.clock(),
+          ms: Math.round(performance.now() - started),
+          units: cost,
+          sources,
+        });
       return { status: "ready", reminders, remaining: quota.remaining };
     } catch {
       ctx.abortSignal?.throwIfAborted();

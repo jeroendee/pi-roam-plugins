@@ -1,3 +1,4 @@
+import { ActivityView } from "./activity-view.tsx";
 import { Button } from "@earendil-works/elanor-react";
 import { Translations, defineFacet, QUERY_MAX, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
@@ -148,15 +149,17 @@ function ModePicker(props: PreferenceControlProps) {
   const [mode, setMode] = usePreference(MemoryMode);
   return <PreferenceChoice<Mode> {...props} value={mode} options={choices} onPick={setMode} />;
 }
-const fields = ["enabled", "mode", "paused", "privateHere"] as const;
+const fields = ["enabled", "mode", "paused", "privateHere", "activity"] as const;
 function Recall({ insert, focus, where }: ComposerButtonProps) {
   const permission = useHeld(Permission, where.session ? { session: where.session } : undefined, fields);
   const access = permission.kind === "ready" ? permission.held : undefined;
   const action = useAction(access);
   const enabled = access?.data.enabled === true;
+  const rows = access?.data.activity;
+  const activity = enabled && access?.data.privateHere ? (rows ?? []) : [];
   const [, setMode] = usePreference(MemoryMode);
   const automatic = access?.data.mode === "automatic";
-  const paused = automatic && access?.data.paused;
+  const paused = access?.data.paused && automatic;
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   function add(text: string) {
@@ -175,7 +178,13 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
           dialog.current?.querySelector("input")?.focus();
         }}
       >
-        {enabled ? "Recall · Agent on" : paused ? "Recall · Paused" : "Recall"}
+        {activity.length
+          ? `Recall · Agent on · ${activity.length} recent ${activity.length === 1 ? "lookup" : "lookups"}`
+          : enabled
+            ? "Recall · Agent on"
+            : paused
+              ? "Recall · Paused"
+              : "Recall"}
       </Button>
       <dialog
         ref={dialog}
@@ -205,6 +214,7 @@ function Recall({ insert, focus, where }: ComposerButtonProps) {
             Close
           </Button>
         </div>
+        {activity.length > 0 && <ActivityView rows={activity} />}
         {access && (
           <div style={{ marginBlock: 12, whiteSpace: "normal" }}>
             <label

@@ -72,3 +72,9 @@ Agents can use the same syntax (120 characters total). For long messages, ask th
 When both Code Mode and the search tool are available, a short, fixed prompt section asks the model to consider earlier decisions, corrections and analogous work if they could change the answer. It asks the model to skip self-contained tasks. The cue does not contain history, indicate that permission is live, or run searches. Model behavior varies. **Off** still blocks agent retrieval; it does not remove the generic tool guidance.
 
 An agent can request `format: "hint"` instead of full search results. Hints contain short historical excerpts and references, not conclusions. Use `explore` to check the original and look for corrections. With multiple clues, stronger coverage takes priority over unseen results. Use `order: "fresh"` to favor leads not yet shown in this activation. See [measurements and limitations](doc/engineering.md#06--memory-awareness).
+
+## See what the agent looked up (0.7)
+
+When **Recall · Agent on** shows a count, open **Recall → Recent agent lookups**. The count covers the last ten successful server calls in this session's current activation, including searches with no matches. Expand the list to inspect sources by message number. A search returns leads; a message page, passage or sample returns source text. A citation check does not return the message body. None proves the model used the result.
+
+Only the owner sees this list. It keeps temporary metadata (including abbreviated session titles and source coordinates), not queries or message bodies. Pause or disable agent recall to clear it. Closing the dialog does not clear it. Searching the dialog yourself does not add activity.

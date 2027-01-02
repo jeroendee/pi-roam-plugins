@@ -13,6 +13,7 @@ import {
   int,
   opt,
 } from "@earendil-works/pi-roam/v1";
+import { Recent } from "./activity.ts";
 import { continuumPlugin } from "./plugin.ts";
 
 export const Mode = oneOf("off", "manual", "automatic");
@@ -22,12 +23,12 @@ export const MemoryMode = continuumPlugin.preference<Mode>("memory-mode", {
   schema: Mode,
   default: "manual",
 });
-export const Permission = continuumPlugin.remote("personal-permission", {
+export const Permission = continuumPlugin.remote("observed-permission", {
   version: 1,
   params: { session: SessionId },
   hostAddress: () => Server(),
   admission: obj({ thing: ThingId }),
-  state: { enabled: bool(), mode: Mode, paused: bool(), privateHere: bool() },
+  state: { enabled: bool(), mode: Mode, paused: bool(), privateHere: bool(), activity: Recent },
   methods: { change: method(obj({ enabled: bool() })), pause: method(obj({ paused: bool() })) },
 });
 const Selection = {

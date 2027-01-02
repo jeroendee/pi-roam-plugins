@@ -163,9 +163,11 @@ test("plugin cannot search or use live owner references in an authorized session
   const read = { ref: JSON.parse(found.reminders[0]!).matches[0].ref, mode: "read" };
   assert.deepEqual(await call("explore", read, true), off);
   assert.match((await call("explore", read)).reminders.join(), /synthetic canary/);
+  assert.ok(permission.activity.value.some((row) => row.kind === "read"));
   await permission.pause({ paused: true }, ctx);
   for (let n = 0; n < 100 && permission.enabled.value; n++) await new Promise((r) => setTimeout(r, 25));
   assert.deepEqual(await call("search", query), off);
+  assert.deepEqual(permission.activity.value, []);
   await permission.pause({ paused: false }, ctx);
   for (let n = 0; n < 100 && !permission.enabled.value; n++) await new Promise((r) => setTimeout(r, 25));
   assert.equal((await call("explore", read)).status, "invalid");

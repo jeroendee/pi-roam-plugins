@@ -1,6 +1,7 @@
 import { allow, constant, defineFacet, deny, ShareList, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import { OwnerAccess, callerKey, ServerRuntime, SessionAccess } from "@earendil-works/pi-roam/v1/server";
 import { SessionSearch } from "@earendil-works/pi-roam/v1/search";
+import { recent, type Activity } from "./activity.ts";
 import { Grants } from "./grant.ts";
 import { MyPreferences, readPreferenceValue } from "@earendil-works/pi-roam/v1/preferences";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
@@ -39,6 +40,7 @@ export default defineFacet((host, scope) => {
         !alone || (choice === "automatic" && blocked) ? "off" : choice,
       );
       const enabled = self.writable(false);
+      const activity = self.writable<Activity[]>([]);
       const available = self.writable(false);
       self.on(privateHere, ({ value }) => {
         available.set(value);
@@ -50,6 +52,7 @@ export default defineFacet((host, scope) => {
         revoke = undefined;
         activeMode = undefined;
         enabled.set(false);
+        activity.set([]);
       }
       self.open(
         async () => null,
@@ -85,6 +88,9 @@ export default defineFacet((host, scope) => {
             ),
           person,
           choice === "automatic",
+          (event) => {
+            if (valid()) activity.set(recent(activity.value, event));
+          },
         );
         revoke = () => {
           current = false;
@@ -99,6 +105,7 @@ export default defineFacet((host, scope) => {
         else if (choice !== activeMode) stop();
       });
       return {
+        activity: self.derive([activity, enabled], ([rows, on]) => (on ? rows : [])),
         enabled: self.derive([enabled], ([on]) => on),
         mode,
         paused,
