@@ -5,6 +5,7 @@ import { useAction, useComponent, useHeld } from "@earendil-works/pi-roam/v1/web
 import { composerPart, type ComposerButtonProps, TranscriptEntryLink } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { episodes, reminder } from "./episodes.ts";
+import { Permission } from "./recall.ts";
 import { continuumPlugin } from "./plugin.ts";
 
 const params = {};
@@ -52,7 +53,12 @@ function Results({ query, insert }: { query: string; insert: Insert }) {
   </>;
 }
 
-function Recall({ insert, focus }: ComposerButtonProps) {
+const fields = ["enabled"] as const;
+function Recall({ insert, focus, where }: ComposerButtonProps) {
+  const permission = useHeld(Permission, where.session ? { session: where.session } : undefined, fields);
+  const access = permission.kind === "ready" ? permission.held : undefined;
+  const action = useAction(access);
+  const enabled = access?.data.enabled === true;
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   function add(text: string) {
@@ -61,7 +67,7 @@ function Recall({ insert, focus }: ComposerButtonProps) {
     focus();
   }
   return <>
-    <Button type="button" density="compact" hierarchy="secondary" onClick={() => { dialog.current?.showModal(); dialog.current?.querySelector("input")?.focus(); }}>Recall</Button>
+    <Button type="button" density="compact" hierarchy="secondary" onClick={() => { dialog.current?.showModal(); dialog.current?.querySelector("input")?.focus(); }}>{enabled ? "Recall · Agent on" : "Recall"}</Button>
     <dialog ref={dialog} aria-label="Continuum" onClose={() => setQuery("")}
       onMouseDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}
       style={{ width: "min(42rem, 90vw)", maxHeight: "75vh", margin: "auto", padding: 20, borderRadius: 12, overflow: "auto", background: "Canvas", color: "CanvasText" }}>
@@ -69,6 +75,14 @@ function Recall({ insert, focus }: ComposerButtonProps) {
         <strong>Continuum</strong>
         <Button type="button" density="compact" hierarchy="secondary" onClick={() => dialog.current?.close()}>Close</Button>
       </div>
+      {access && <div style={{ marginBlock: 12, whiteSpace: "normal" }}>
+        <p>Agent recall lets this session search across your readable conversations, including other projects. Excerpts can reach the model provider and session readers. Up to 20 searches while this composer stays connected. Use Off before leaving; other tabs can keep access active. Turning it off cannot retract results.</p>
+        <Button type="button" density="compact" hierarchy="secondary" disabled={action.pending}
+          onClick={() => void action.run(ctx => access.plain.change({ enabled: !enabled }, ctx))}>
+          {enabled ? "Turn off agent recall" : "Enable agent recall for this session"}
+        </Button>
+        {action.error && <span role="alert"> Could not change access. Check the current setting.</span>}
+      </div>}
       <input type="search" aria-label="Search past messages" placeholder="Search past messages…" value={query}
         style={{ width: "100%", padding: 8, marginBlock: 12, border: "1px solid currentColor", borderRadius: 6 }}
         maxLength={QUERY_MAX} onChange={event => setQuery(event.target.value)}

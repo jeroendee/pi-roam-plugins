@@ -4,7 +4,7 @@ Each folder under `plugins/` is a separate local plugin source for Pi Roam 1.12.
 
 | Plugin | What it does | Requirements |
 | --- | --- | --- |
-| [Continuum](plugins/continuum/README.md) | Recall past messages and insert a sourced reminder into a session draft. | `pi.search`, `pi.transcript`, transcript entry links |
+| [Continuum](plugins/continuum/README.md) | Review past messages or enable owner-authorized agent recall for one session. | `pi.harness`, `pi.search`, `pi.transcript`, transcript entry links |
 | [Custom avatar](plugins/avatar/README.md) | Show a local profile photo instead of your initial. | `pi.chrome` |
 | [Cybertron](plugins/cybertron/README.md) | Monitor server CPU, memory and disk usage. | `pi.home`, Linux, owner access |
 | [Global memory](plugins/global-memory/README.md) | Load public instructions from llmmd.nl into each agent’s system prompt. | `pi.harness`, HTTPS access to llmmd.nl |
